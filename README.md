@@ -1,14 +1,34 @@
 # Gemini Desk
 
-Windows 上的 Gemini MCP 工作台。按连接设置项目目录与审批方式，支持项目内自动读写、受支持的命令、视频分析和 MP4 导出。全盘模式仍可指定默认项目，跨项目操作逐次审批。
+把 Gemini 的 MCP 工具接到 Windows 工作台。管理项目权限、检查本机素材、剪辑并导出 MP4。
 
-## 从源码启动
+[下载 v4.2.0](https://github.com/linghello/gemini-desk/releases/tag/v4.2.0) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [可选识别模型](docs-models.md)
 
-需要 Windows x64、Python 3.12 和 Edge WebView2。运行 `powershell -ExecutionPolicy Bypass -File scripts/Setup.ps1` 安装项目依赖。将官方 Windows 版 ngrok、FFmpeg 和 FFprobe 的可执行文件放在 `app/bin/`，FFmpeg 应支持 libx264、AAC 和 libass。启动 `.venv\Scripts\pythonw.exe -I -B app\desk.pyw`，从工作台设置 ngrok 并关联 Gemini。请只通过本机界面设置令牌。
+## 工作台
 
-- 文件浏览支持按秒取帧、播放片段和检查成片。Gemini 客户端可能仅接收工具回执的文字部分，可参考时间码、本机 OCR 和可选的画面描述。
-- 视频支持裁切、拼接、字幕、配乐、斜切分屏、动态字效、粒子和频谱。自定义绘图函数在独立 QuickJS 进程中执行，通过 JSON 返回图层。
-- ZIP 导入支持已经落盘的图片、音视频和字幕。Gemini 聊天中的附件需要先下载到已授权目录。
-- Florence‑2 权重为可选组件，详见 [模型说明](docs-models.md)。本机 Whisper 转写需要另行安装，当前版本识别 Windows 用户目录下的 Python 3.14 和 Whisper Base 缓存。
+![全盘模式下的工作台同时显示当前项目和审批方式](docs/images/workspace.png)
 
-本仓库与 Google 无隶属关系。连接和审批组件使用 [Sword-New-New/Gemini-Bridge](https://github.com/Sword-New-New/Gemini-Bridge)，上游许可证随源码保留。
+在「此电脑」模式下仍可选择默认项目。启用「默认全部运行」后，当前连接的项目内请求可以自动执行。跨项目请求会显示实际路径，由你单独批准。
+
+| 功能 | 支持内容 |
+| --- | --- |
+| 文件与命令 | 浏览、搜索、读写与预览文件，运行受支持的开发命令 |
+| 素材导入 | 从本机 ZIP 提取图片、音视频与字幕，跳过脚本 |
+| 素材分析 | 带时间码的抽帧、播放片段、音量检查、系统 OCR，可选离线画面描述和转写 |
+| 剪辑与特效 | 裁切、拼接、配乐、字幕、斜切分屏、动画字效、粒子和频谱 |
+| 自定义渲染 | 独立 QuickJS 绘图函数接收时间和频谱，返回图层指令 |
+| 导出复核 | 输出 MP4，回读画面与音轨，返回校验结果 |
+
+## 预览与渲染
+
+![文件浏览中显示视频时间码和本机识别](docs/images/analysis.png)
+
+在「文件浏览」中指定秒数取帧或播放片段。图中使用演示账号和合成素材。
+
+![带动态标题、斜切分屏、粒子和频谱的测试成片分镜](docs/images/render.jpg)
+
+测试成片的时间码分镜。Gemini 客户端有时只保留 MCP 的文字结果，可据本机 OCR、画面描述和音轨数据复核。聊天里的附件需要先存到本机项目目录。
+
+## 鸣谢
+
+项目与 Google 无隶属关系。连接与审批组件源自 [Gemini-Bridge](https://github.com/Sword-New-New/Gemini-Bridge)，上游许可随源码保留。
