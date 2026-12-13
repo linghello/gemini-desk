@@ -8,6 +8,8 @@
 
 ![跨项目剪辑请求显示素材路径和仅允许一次按钮](images/approval.png)
 
+各模式允许的操作和媒体数据回传范围见[权限与隐私](permissions.md)。
+
 ## 从素材到成片
 
 1. 把原片、配乐与字幕存入项目。ZIP 素材包可让 Gemini 调用 `import_assets` 导入一个新目录。

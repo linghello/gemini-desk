@@ -2,7 +2,13 @@
 
 把 Gemini 的 MCP 工具接到 Windows 工作台。管理项目权限、检查本机素材、剪辑并导出 MP4。
 
-[下载 v4.2.0](https://github.com/linghello/gemini-desk/releases/tag/v4.2.0) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [可选识别模型](docs-models.md)
+[下载 v4.2.0](https://github.com/linghello/gemini-desk/releases/tag/v4.2.0) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
+
+## 固定 HTTPS 地址，一次关联后可继续使用
+
+工作台使用你的 ngrok 账号提供稳定的 MCP 入口。在同一台电脑上重新启动时，如果仍使用原来的 ngrok 域名，且 Google 授权有效，Gemini 可以沿用现有连接。工作区、审批方式和各连接的设置由本机保存。新账号可以使用同一个网址单独配对。
+
+地址示例为 `https://desk-example.invalid/mcp`。实际地址以工作台的「连接管理」为准。地址固定能省去频繁重新配对，电脑在线且服务运行时才可访问。
 
 ## 工作台
 
