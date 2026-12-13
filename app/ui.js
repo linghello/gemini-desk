@@ -123,7 +123,7 @@ function accountRow(x,list=false){
 }
 function connections(){
  return '<div class="card"><div class="line"><h2 class="grow">已关联的账号</h2><span class="badge green">'+S.links.length+' 个连接</span></div><p class="sub">关联后可给账号添加备注名。每个连接独立保存工作区和文件审批方式。</p><div class="list">'+(S.links.map(x=>accountRow(x)).join('')||empty('users','还没有连接','按下方步骤关联一个账号。'))+'</div></div>'+
- '<div class="card"><div class="line"><h2 class="grow">固定地址 · 添加 Google 账号</h2>'+link('setup','ngrok 设置')+'</div><p class="sub">1　复制下方地址，在浏览器切换到需要关联的 Google 账号。进入“关联的应用”，点击“自定义”。</p><div class="pairbox"><input readonly aria-label="MCP 地址" value="'+esc(S.origin)+'" placeholder="等待 HTTPS 隧道…">'+btn('copy','复制地址','copy')+btn('connect','关联应用','arrow','primary')+'</div>'+
+ '<div class="card"><div class="line"><h2 class="grow">固定地址 · 添加 Google 账号</h2>'+link('setup','连接设置')+'</div><p class="sub">1　复制下方地址，在浏览器切换到需要关联的 Google 账号。进入“关联的应用”，点击“自定义”。</p><div class="pairbox"><input readonly aria-label="MCP 地址" value="'+esc(S.origin)+'" placeholder="等待 HTTPS 隧道…">'+btn('copy','复制地址','copy')+btn('connect','关联应用','arrow','primary')+'</div>'+
  '<p class="sub">2　粘贴地址并完成 Google 授权。将授权网页的 One-time request code 填在这里。</p><div class="pairbox"><input type="password" id="token" autocomplete="off" placeholder="一次性配对码" maxlength="100">'+btn('pair','确认配对','tick','primary')+'</div><div id="pairInfo"></div><p class="sub">3　返回原授权页，点击 Continue to application，再保存 Gemini Desk。请勿把配对码发送到聊天中。</p></div><div class="notice">固定地址由 ngrok 账号提供。关闭窗口会收起到托盘。使用原账号和原地址重新启动时，只要 Google 授权有效就能恢复。</div>';
 }
 function help(){

@@ -7,7 +7,7 @@ from gemini_bridge.cli import _attach_windows_kill_on_close_job, stop_tunnel_pro
 BIN=Path(__file__).absolute().parent/"bin"/"ngrok.exe"
 SHA="648ff3d00155422ec0f2c0bc86450288aff7d0ad2c55621517bb8119abb06899"
 VALID=re.compile(r"https://[a-z0-9-]{1,100}\.(?:ngrok-free\.(?:app|dev)|ngrok\.(?:app|dev|io))")
-def start(port,stop):
+def start(port,stop,origin=""):
     if not TOKEN.exists():
         raise ValueError("请先在「连接管理」中设置 ngrok 令牌。")
     if not BIN.exists() or hashlib.file_digest(__import__("io").BytesIO(BIN.read_bytes()),"sha256").hexdigest()!=SHA:
@@ -17,7 +17,8 @@ def start(port,stop):
     env={k:v for k,v in os.environ.items() if k.upper() in {"WINDIR","SYSTEMROOT","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","USERPROFILE","HOMEDRIVE","HOMEPATH","TEMP","TMP","PATH"}}
     try: env["NGROK_AUTHTOKEN"]=load_token()
     except Exception: raise ValueError("当前 Windows 用户无法解密令牌。请重新设置。") from None
-    proc=subprocess.Popen([str(BIN),"http",f"http://127.0.0.1:{port}","--inspect=false","--config",str(config),"--log=stdout","--log-format=json"],
+    custom = ['--url='+origin] if origin else []
+    proc=subprocess.Popen([str(BIN),"http",f"http://127.0.0.1:{port}","--inspect=false","--config",str(config),"--log=stdout","--log-format=json",*custom],
         env=env,cwd=BIN.parent,stdin=subprocess.DEVNULL,stderr=subprocess.STDOUT,stdout=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
     env.clear()
     if not _attach_windows_kill_on_close_job(proc):
@@ -35,7 +36,7 @@ def start(port,stop):
                 except ValueError: continue
                 if not isinstance(entry,dict):continue
                 url=str(entry.get("url","")).removesuffix("/")
-                if VALID.fullmatch(url):
+                if (url == origin if origin else VALID.fullmatch(url)):
                     result.put((url,None))
         finally:
             result.put((None,error or "连接终止"))

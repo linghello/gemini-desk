@@ -8,11 +8,11 @@
 
 例如，在 Gemini 里说「检查项目里的原片，剪出前 8 秒、加标题并导出，然后回看检查字幕和声音」。工作台会读取本机素材、执行获准的剪辑并回传结果。
 
-[下载 v4.2.0](https://github.com/linghello/gemini-desk/releases/tag/v4.2.0) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
+[下载 v4.3.0](https://github.com/linghello/gemini-desk/releases/tag/v4.3.0) · [自定义域名](docs/domains.md) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
 
 ## 固定 HTTPS 地址，一次关联后可继续使用
 
-工作台使用你的 ngrok 账号提供稳定的 MCP 入口。在同一台电脑上重新启动时，如果仍使用原来的 ngrok 域名，且 Google 授权有效，Gemini 可以沿用现有连接。工作区、审批方式和各连接的设置由本机保存。新账号可以使用同一个网址单独配对。
+工作台支持 ngrok 默认地址、ngrok 自定义域名，也支持 Cloudflare Tunnel、Caddy 等自有 HTTPS 入口。在同一台电脑上重新启动时，如果仍使用原来的 HTTPS 域名，且 Google 授权有效，Gemini 可以沿用现有连接。工作区、审批方式和各连接的设置由本机保存。新账号可以使用同一个网址单独配对。
 
 地址示例为 `https://desk-example.invalid/mcp`。实际地址以工作台的「连接管理」为准。地址固定能省去频繁重新配对，电脑在线且服务运行时才可访问。
 

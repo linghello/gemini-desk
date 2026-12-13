@@ -3,7 +3,7 @@
 ## Windows 工作台
 
 1. 安装 Windows x64 版 Python 3.12 与 [Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
-2. 从 [v4.2.0 Release](https://github.com/linghello/gemini-desk/releases/tag/v4.2.0) 下载并解压源码 ZIP，打开该目录内的 PowerShell。
+2. 从 [v4.3.0 Release](https://github.com/linghello/gemini-desk/releases/tag/v4.3.0) 下载并解压源码 ZIP，打开该目录内的 PowerShell。
 3. 执行以下命令安装项目依赖。
 
    ```powershell
@@ -22,6 +22,8 @@
 需要画面描述时，按[离线模型说明](../docs-models.md)下载权重。Windows OCR 使用系统已安装的识别语言。转写需安装 Python 3.14 的 Whisper 运行环境并预先下载 Base 权重，默认读取当前用户的 `.cache/whisper/base.pt`。
 
 ## 关联 Gemini
+
+如果已有自己的域名，可通过 [自定义域名设置](domains.md) 使用 ngrok 自定义域名或独立 HTTPS 入口。
 
 1. 在工作台打开「连接管理 → ngrok 设置」，粘贴当前 ngrok 账号的 Authtoken，等待 HTTPS 地址上线。
 2. 点击「复制地址」，在需要关联的 Google 账号中打开 [Gemini 关联应用](https://gemini.google.com/customize/connectors)，进入「自定义」添加 MCP 地址。

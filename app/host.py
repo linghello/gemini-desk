@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 import uvicorn
 from gemini_bridge.cli import stop_tunnel_process
-import tunnel, operations, media, visual, assets
+import endpoint, tunnel, operations, media, visual, assets
 from mcp.types import CallToolResult, TextContent, ImageContent, AudioContent
 from gemini_bridge.owner_auth import OwnerAuth, SCOPE
 from gemini_bridge.settings import state_lock, write_json
@@ -592,13 +592,14 @@ class Service:
         if self.server:self.server.should_exit=True
 
     def _serve(self):
+        config=endpoint.load()
         with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
             sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
-            sock.bind(("127.0.0.1",0))
+            sock.bind(("127.0.0.1",config["port"]))
             port=sock.getsockname()[1]
             sock.listen(64)
             self.detail="正在连接 ngrok"
-            origin,proc=tunnel.start(port,self.quit)
+            origin,proc=(config["origin"],None) if config["mode"]=="proxy" else tunnel.start(port,self.quit,config["origin"])
             ended=threading.Event()
             try:
                 self.origin=origin
@@ -611,13 +612,13 @@ class Service:
                     timeout_graceful_shutdown=2,limit_concurrency=48,ws="none"))
                 def watch():
                     while not ended.wait(.25):
-                        if proc.poll() is not None or self.quit.is_set() or self.retry.is_set():
+                        if (proc is not None and proc.poll() is not None) or self.quit.is_set() or self.retry.is_set():
                             server.should_exit=True
                             return
                         if server.started and not self.ready:
                             write_json(STATE/"current.json",dict(pid=os.getpid(),port=port,origin=origin))
                             self.error=""
-                            self.detail="固定地址已连接"
+                            self.detail="本机已监听，请确认 HTTPS 代理在线" if proc is None else "固定地址已连接"
                             self.ready=True
                 threading.Thread(target=watch,daemon=True).start()
                 server.run(sockets=[sock])
@@ -638,7 +639,13 @@ class Service:
                 wait=3
                 while not self.quit.is_set():
                     self.retry.clear()
-                    if not tunnel.TOKEN.exists():
+                    try:
+                        mode=endpoint.load()["mode"]
+                    except (ValueError,KeyError,TypeError,OSError):
+                        self.error="连接设置无效，请在连接管理中重新保存。"
+                        self.retry.wait(3)
+                        continue
+                    if not tunnel.TOKEN.exists() and mode!="proxy":
                         self.detail="等待设置 ngrok"
                         self.retry.wait(1)
                         continue
