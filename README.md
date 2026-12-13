@@ -1,6 +1,12 @@
 # Gemini Desk
 
-把 Gemini 的 MCP 工具接到 Windows 工作台。管理项目权限、检查本机素材、剪辑并导出 MP4。
+**把 Gemini 当作 Windows 上的本地任务 Agent，让每次对话直接推进项目。**
+
+在 Gemini 聊天里交代任务，由 Gemini 规划步骤并通过 MCP 调用工具，Gemini Desk 在你的电脑上按权限执行。Gemini 可以直接查找和修改工作区文件、运行受支持的命令，也可以从查看素材一路做到剪辑、导出和复核成片。
+
+**让额度花在任务上。** 分析、规划和决策留在 Gemini 对话里，文件处理、视频编码和本机识别交给电脑。Gemini 可以读取执行回执继续做下一步，减少重复描述项目、来回上传文件和手工复制命令所占用的对话。Gemini 的模型请求与工具调用仍适用 Google 的额度规则。
+
+例如，在 Gemini 里说「检查项目里的原片，剪出前 8 秒、加标题并导出，然后回看检查字幕和声音」。工作台会读取本机素材、执行获准的剪辑并回传结果。
 
 [下载 v4.2.0](https://github.com/linghello/gemini-desk/releases/tag/v4.2.0) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
 
