@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Gemini Desk</title>
+<style>/*STYLE*/</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="brand" x2=".9" y2="1"><stop stop-color="#9c94ff"/><stop offset=".48" stop-color="#7059ed"/><stop offset="1" stop-color="#43359f"/></linearGradient>
+<path id="flare" d="M0 -21 Q2 -3 20 0 Q2 3 0 21 Q-3 3 -20 0 Q-3 -3 0 -21"/>
+<symbol id="mark" viewBox="0 0 42 42"><rect x="1" y="1" width="40" height="40" rx="13" fill="url(#brand)"/><path d="M10 13h7l3 3h11v13H10z" stroke="white" stroke-width="1.65" fill="#ffffff22" stroke-linejoin="round"/><use href="#flare" fill="white" transform="translate(26 17) scale(.53)"/></symbol>
+<symbol id="art" viewBox="0 0 330 195">
+<defs>
+<linearGradient id="outer" x2=".8" y2="1"><stop stop-color="#a698ff"/><stop offset=".5" stop-color="#7a66fa"/><stop offset="1" stop-color="#5841cf"/></linearGradient>
+<linearGradient id="page" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".9" stop-color="#dfdcff"/></linearGradient>
+<linearGradient id="face" x1="0" x2=".83" y1="0" y2="1"><stop stop-color="#e3d5ff"/><stop offset=".4" stop-color="#b3a4ff"/><stop offset=".78" stop-color="#8e80fd"/><stop offset="1" stop-color="#7462e8"/></linearGradient>
+<linearGradient id="shine" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ebe6ff" stop-opacity=".72"/></linearGradient>
+<radialGradient id="shadow"><stop stop-color="#5c38c9" stop-opacity=".32"/><stop offset="1" stop-color="#634ed2" stop-opacity="0"/></radialGradient>
+<linearGradient id="band" x2="1" y2=".3"><stop stop-color="#fff" stop-opacity=".1"/><stop offset=".52" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>
+</defs>
+<ellipse cx="171" cy="165" rx="112" ry="22" fill="url(#shadow)" transform="rotate(-7 170 165)"/>
+<g fill="none" stroke="white" stroke-opacity=".75" transform="rotate(-19 170 103)">
+<ellipse cx="170" cy="103" rx="146" ry="45"/><ellipse cx="170" cy="103" rx="173" ry="60" stroke-dasharray="3 5"/></g>
+<g transform="translate(75 46) rotate(-9 88 60)">
+<path d="M15 8Q15 0 24 0H69Q74 0 78 5L86 14H159Q173 14 173 29L170 107Q170 119 158 119H27Q15 119 15 107Z" fill="url(#outer)" stroke="#7761e4" stroke-width="1.6"/>
+<g transform="rotate(15 96 67)"><rect x="40" y="7" width="109" height="96" rx="8" fill="#c7dcff" stroke="#faf9ff" stroke-width="1.5"/></g>
+<g transform="rotate(-4 94 66)"><rect x="37" y="18" width="111" height="93" rx="8" fill="url(#page)" stroke="#fff" stroke-width="2"/>
+<path d="M50 31h45m-45 8h80" fill="none" stroke="#cec7fb" stroke-width="3.6" stroke-linecap="round"/></g>
+<path d="M7 56Q6 45 17 45H159Q169 45 169 56L166 108Q166 121 151 121H27Q14 121 13 109Z" fill="#6955dd"/>
+<path d="M5 54Q3 43 15 43H156Q168 43 167 54L164 106Q164 118 151 118H25Q13 118 12 107Z" fill="url(#face)" stroke="url(#shine)" stroke-width="1.45"/>
+<path d="M6 52Q6 45 16 45H157" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>
+<use href="#flare" transform="translate(88 82) scale(1.17)" fill="#6853dd" opacity=".24"/>
+<use href="#flare" transform="translate(87 80) scale(1.15)" fill="url(#shine)"/>
+<use href="#flare" transform="translate(108 65) scale(.38)" fill="#fff"/>
+</g>
+<path d="M37 127C46 171 198 132 275 73Q311 43 292 38" stroke="url(#band)" stroke-width="1.4" fill="none"/>
+<use href="#flare" fill="#8c7bf4" transform="translate(263 58) scale(.68)"/><use href="#flare" fill="white" transform="translate(71 75) scale(.64)"/><use href="#flare" fill="white" transform="translate(242 146) scale(.53)"/>
+<circle cx="58" cy="139" r="4" fill="#8d76ff" stroke="#f7f4ff" stroke-width="2"/><circle cx="276" cy="101" r="3" fill="#fff"/>
+</symbol></defs></svg>
+<aside>
+<div class="logo"><svg width="36" height="36"><use href="#mark"/></svg><strong>Gemini Desk</strong></div>
+<div class="group">工作空间</div><nav id="primary"></nav>
+<div class="group">设置</div><nav id="secondary"></nav>
+<div class="grow"></div>
+<button class="nav" id="power"></button>
+<div id="identity"></div>
+</aside>
+<main>
+<header><h1 id="title">工作台</h1><div class="grow"></div><span id="status"><i></i>启动中</span><button class="btn" id="pause"></button><button class="btn primary" id="gemini">打开 Gemini</button></header>
+<section id="view"><div class="loading">正在载入工作台…</div></section>
+</main>
+<dialog id="modal"></dialog><div id="toast" role="status"></div>
+<script>/*APP*/</script></body></html>

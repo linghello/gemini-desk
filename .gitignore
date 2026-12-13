@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.exe
+*.dll
+*.onnx
+*.zip
+*.dpapi
+*.sqlite*
+.env*
+accounts.json
+current.json
+app/bin/
+app/vision/
+app/renderer/
