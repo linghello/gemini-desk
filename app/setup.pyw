@@ -31,7 +31,7 @@ input,button{font:inherit;border-radius:9px;padding:8px 15px;background:white;co
 #buttons{display:flex;justify-content:space-between;gap:12px}small{display:block;color:#727790;margin:10px 0 18px}#error{color:#b63449;font-size:13px}
 </style><header>✦　Gemini Desk</header><h1>设置固定连接</h1>
 <label for="mode">连接方式</label>
-<select id="mode"><option value="auto">ngrok 默认地址</option><option value="ngrok">ngrok 自定义域名</option><option value="proxy">自有 HTTPS 入口（Cloudflare Tunnel / Caddy 等）</option></select>
+<select id="mode"><option value="auto">ngrok 默认地址</option><option value="ngrok">ngrok 自定义域名</option><option value="proxy">自有 HTTPS 入口（Cloudflare Tunnel / Caddy 等）</option><option value="tailscale">Tailscale Funnel（可选）</option></select>
 <input id="domain" placeholder="desk.example.org" aria-label="HTTPS 域名">
 <input id="port" type="number" value="8765" aria-label="本机端口">
 <button onclick="saveEndpoint()">保存域名设置</button><small id="status" role="status">保存后退出服务，再重新打开工作台。</small>
@@ -41,7 +41,7 @@ input,button{font:inherit;border-radius:9px;padding:8px 15px;background:white;co
 <div id="buttons"><button onclick="pywebview.api.setup('dashboard')">打开 ngrok 令牌页 ↗</button><button id="ok" onclick="storeToken()">加密保存</button></div></div>
 <script>
 const mode=document.getElementById('mode'), domain=document.getElementById('domain'), port=document.getElementById('port');
-function fields(){domain.hidden=mode.value==='auto';port.hidden=mode.value!=='proxy'}
+function fields(){domain.hidden=mode.value==='auto';port.hidden=!['proxy','tailscale'].includes(mode.value);domain.placeholder=mode.value==='tailscale'?'设备名.tailnet.ts.net（可留空自动发现）':'desk.example.org'}
 mode.onchange=fields;fields();
 window.addEventListener('pywebviewready',async()=>{const s=await pywebview.api.setup('current');mode.value=s.mode;domain.value=s.origin;port.value=s.port||8765;fields()});
 async function saveEndpoint(){const msg=await pywebview.api.setup('endpoint',mode.value,domain.value,port.value);document.getElementById('status').textContent=msg||'已保存。退出服务并重开后生效。'}

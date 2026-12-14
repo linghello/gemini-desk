@@ -7,6 +7,7 @@
 | ngrok 默认地址 | ngrok | ngrok 账号和令牌 |
 | ngrok 自定义域名 | ngrok | 在 ngrok 账号中添加域名，按其控制台完成 DNS 验证和绑定，填写该域名与同账号的令牌 |
 | 自有 HTTPS 反向代理 | 自己运维的代理或隧道 | 可从互联网访问的域名、有效 TLS 证书，以及通向工作台本机端口的代理 |
+| Tailscale Funnel（可选） | Tailscale | 已登录官方 Tailscale CLI 的 Windows 电脑、启用 MagicDNS、设备的 `.ts.net` 域名和允许 Funnel 的 tailnet 策略 |
 
 ## 通过自己的反向代理部署
 
@@ -36,3 +37,13 @@
 独立入口也可用其他能保持公开 Host、请求路径和认证头的 HTTPS 反代。工作台不会替你绑定 DNS、签发证书或启动第三方代理。
 
 [Cloudflare Tunnel 路由文档](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
+
+## Tailscale Funnel
+
+1. 在这台 Windows 电脑安装官方 Tailscale 客户端并登录，确认 MagicDNS 已启用、设备在线，并且 tailnet 策略允许 Funnel。
+2. 在工作台「连接管理 → 连接设置」选择 **Tailscale Funnel**。域名可留空自动读取设备 `.ts.net` 名称，或填写完全相同的 MagicDNS 名称；本机端口默认 8765。
+3. 保存后退出服务再打开。工作台调用官方 CLI 检查当前设备身份，然后只配置 443 端口的根路径，将 Funnel 指向 `http://127.0.0.1:<本机端口>`。若已有其他 Serve/Funnel 根路径或 443 配置，会拒绝覆盖并显示原因。
+4. 在另一网络用浏览器验证 `https://<设备>.<tailnet>.ts.net/healthz`，然后让 Gemini 关联 `https://<设备>.<tailnet>.ts.net/mcp`。
+5. 保持域名和本机端口不变。重启时如果 Funnel 已指向同一端口，工作台复用现有路由和原 OAuth 关联；退出服务会尝试关闭本工作台设置的 Funnel 路由，避免留下无人管理的入口。
+
+工作台不会把 Tailscale 登录令牌或 ngrok Authtoken 写进公开 URL，也不会绕过 Tailscale 的账号授权。Tailscale 侧可能需要完成一次管理员 / 浏览器授权，本机未安装真实 Tailscale 时以连接诊断中的提示为准。

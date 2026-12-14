@@ -13,8 +13,23 @@ LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 def validate(mode, domain="", port=DEFAULT_PORT):
     if mode == "auto":
         return {"mode": "auto", "origin": "", "port": 0}
-    if mode not in ("ngrok", "proxy"):
+    if mode not in ("ngrok", "proxy", "tailscale"):
         raise ValueError("未知连接方式。")
+    if mode == "tailscale":
+        local_port = int(port)
+        if not 1024 <= local_port <= 65535:
+            raise ValueError("本机端口须在 1024 到 65535 之间。")
+        value = (domain or "").strip()
+        if not value:
+            return {"mode": "tailscale", "origin": "", "port": local_port}
+        address = urlsplit(value if "://" in value else "https://" + value)
+        host = address.netloc.lower()
+        labels = host.split(".")
+        if (address.scheme != "https" or address.path not in ("", "/") or address.query or address.fragment
+                or len(host) > 253 or len(labels) < 3 or not host.endswith(".ts.net")
+                or not all(LABEL.fullmatch(label) for label in labels)):
+            raise ValueError("Tailscale 域名必须是设备的 MagicDNS 名称，例如 desk.tailnet.ts.net。")
+        return {"mode": "tailscale", "origin": "https://" + host, "port": local_port}
     value = domain.strip()
     address = urlsplit(value if "://" in value else "https://" + value)
     host = address.netloc.lower()
