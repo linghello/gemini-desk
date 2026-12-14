@@ -377,3 +377,27 @@ document.addEventListener('click',async e=>{
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>e.preventDefault());
 window.addEventListener('pywebviewready',()=>{sync(true).catch(fail);setInterval(()=>{if(!working)sync().catch(fail)},850)});
+
+async function loadTheme(){
+ const picker=$('theme');
+ const apply=async()=>{
+   const value=picker.value;
+   const effective=value==='system'?await api('system_theme'):value;
+   if(picker.value===value)document.documentElement.dataset.theme=effective;
+ };
+ picker.value=await api('theme');
+ await apply();
+ setInterval(()=>{if(picker.value==='system'&&!picker.disabled)apply().catch(()=>{})},2000);
+ picker.addEventListener('change',async()=>{
+   picker.disabled=true;
+   try{
+     picker.value=await api('theme',{value:picker.value});
+     await apply();
+   }catch(error){
+     picker.value=await api('theme');
+     await apply();
+     fail(error);
+   }finally{picker.disabled=false}
+ });
+}
+window.addEventListener('pywebviewready',()=>loadTheme().catch(fail));

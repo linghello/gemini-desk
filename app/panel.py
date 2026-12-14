@@ -156,6 +156,30 @@ class Panel:
     def _dispatch(self,op,a):
         g,s=self._gate,self._s
         key=a.get("key","")
+        if op=="system_theme":
+            import winreg
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                    r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+                    light, _ = winreg.QueryValueEx(key,"AppsUseLightTheme")
+                return "light" if light else "dark"
+            except OSError:
+                return "system"
+        if op=="theme":
+            path=self._prefs.with_name("appearance.json")
+            themes=("system","light","dark")
+            if "value" in a:
+                value=a["value"]
+                if value not in themes:
+                    raise Problem("未知主题。")
+                with self._lock:
+                    write_json(path,{"theme":value})
+                return value
+            try:
+                value=json.loads(path.read_text(encoding="utf-8"))["theme"]
+                return value if value in themes else "system"
+            except (OSError,ValueError,KeyError,TypeError):
+                return "system"
         if op=="state":
             return self._snapshot()
         if op=="computer_review" and key:

@@ -19,9 +19,9 @@ MEDIA = VIDEO | AUDIO
 TEXT = set(("srt vtt lrc ass mdx ndjson glsl wgsl frag vert hlsl shader gradle zig "
             "txt md markdown rst log csv tsv json jsonl yaml yml toml xml html htm "
             "css scss less svg js mjs cjs ts tsx jsx vue svelte py pyi go java kt kts "
-            "c cpp h hpp cs rs sql lua gd tscn tres gdshader rb swift dart r tex ini "
+            "c cpp h hpp cs rs sql lua gd tscn tres gdshader gdshaderinc gdextension uid import rb swift dart r tex ini "
             "cfg conf properties sh ps1 bat cmd php ipynb proto graphql").split())
-NAMES = {"readme", "license", "makefile", "dockerfile", "cmakelists.txt"}
+NAMES = {"readme", "license", "makefile", "dockerfile", "cmakelists.txt", "project.godot"}
 BLOCK = {"node_modules", "__pycache__", "venv", "id_rsa", "id_ed25519", "desktop.ini",
          "credentials.json", "secrets.json", "auth.json", "token.json", "ntuser.dat",
          "service-account.json","private_key.json","passwords.txt","tokens.json","auth.sqlite3"}
@@ -47,7 +47,7 @@ def parts(name, directory=False, image=False, media=False):
     if media and Path(bits[-1]).suffix.lower() not in MEDIA|{".zip"}:
         raise Problem("不支持此影音格式。请使用本地视频或音频文件。")
     if not directory and not image and not media and bits[-1].casefold() not in NAMES and Path(bits[-1]).suffix[1:].lower() not in TEXT:
-        raise Problem("仅支持常用文本、源代码和数据文件。")
+        raise Problem("当前工具不支持该文件格式。请保留原扩展名，勿通过改名绕过限制。")
     return tuple(bits)
 
 def plain(p):
