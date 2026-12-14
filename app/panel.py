@@ -210,7 +210,7 @@ class Panel:
                     raise Problem("记录已过期或工作区已切换。")
                 err=(r.result or {}).get("error","")
                 text=r.preview()
-                if r.op=="shell" and r.status=="completed":
+                if r.op in ("powershell","shell") and r.status=="completed":
                     text+="\n\n退出码 "+str(r.result["exit_code"])+"\n"+r.result["stdout"]+"\n"+r.result["stderr"]
                 if r.op=="unpack" and r.status=="completed":text+="\n已导入 "+str(r.result["count"])+" 项。"
                 data=r.result if r.op in ("inspect","render","image") and r.status=="completed" else None

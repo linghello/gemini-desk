@@ -27,7 +27,7 @@
 
 文本覆盖需要先读取并提交原文件的 SHA-256，保存前会备份。视频导出和 ZIP 导入使用新的输出路径，已有目标不会被覆盖。ZIP 仅提取受支持的影音、图片和字幕文件。
 
-受支持的命令包括 `Get-Location`、`Get-ChildItem`、`Get-Content`、`Get-FileHash`、`Test-Path`、Python 和 Node 版本或语法检查、`ffprobe` 与 `ffmpeg -version`。任意 PowerShell、批处理、Python 脚本、管道和重定向不在权限范围内。自定义视频绘图函数只接收每帧的时间、画幅和频谱信息，通过 JSON 返回图层。
+受支持的命令包括 `Get-Location`、`Get-ChildItem`、`Get-Content`、`Get-FileHash`、`Test-Path`、Python 和 Node 版本或语法检查、`ffprobe` 与 `ffmpeg -version`。上述模板不接受任意脚本。**此电脑模式另有完整 PowerShell，每条必须手动批准。** 该进程拥有工作台账户权限，可访问其他盘、敏感目录和网络，也能删除文件。上表的自动批准和文件保护不适用于它。[查看审批与风险](powershell.md)。自定义视频绘图函数只接收每帧的时间、画幅和频谱信息，通过 JSON 返回图层。
 
 ## 哪些数据会离开电脑
 

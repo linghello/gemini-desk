@@ -3,7 +3,7 @@
 ## Windows 工作台
 
 1. 安装 Windows x64 版 Python 3.12 与 [Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
-2. 从 [v4.3.0 Release](https://github.com/linghello/gemini-desk/releases/tag/v4.3.0) 下载并解压源码 ZIP，打开该目录内的 PowerShell。
+2. 从 [v4.4.0 Release](https://github.com/linghello/gemini-desk/releases/tag/v4.4.0) 下载并解压源码 ZIP，打开该目录内的 PowerShell。
 3. 执行以下命令安装项目依赖。
 
    ```powershell

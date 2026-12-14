@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import uvicorn
+import desktop_ps
 from gemini_bridge.cli import stop_tunnel_process
 import endpoint, tunnel, operations, media, visual, assets
 from mcp.types import CallToolResult, TextContent, ImageContent, AudioContent
@@ -32,7 +33,7 @@ BASE = Path(__file__).absolute().parent.parent
 STATE = Path.home() / "AppData" / "Local" / "GeminiDesk" / "Studio"
 SPACE = Path.home()/"Documents"/"Gemini Desk"/"工作区" if BASE.name=="Application" else BASE/"工作区"
 CONNECT = "https://gemini.google.com/customize/connectors"
-TITLES = {"listing":"列出目录", "read":"读取文件并发给 Gemini", "save":"写入文件",
+TITLES = {"powershell":"高权限 · 完整 PowerShell","listing":"列出目录", "read":"读取文件并发给 Gemini", "save":"写入文件",
           "edit":"替换一处文本", "check":"检查语法","image":"读取图片","shell":"运行开发命令","search":"搜索项目",
           "inspect":"查看影音素材","render":"剪辑并导出视频","unpack":"导入 ZIP 素材"}
 MEDIA_OPS=("inspect","render","unpack")
@@ -109,6 +110,8 @@ class Request:
             return "把图片预览、识别出的可见文字和本机画面描述发给 Gemini。动图仅传首帧。"
         if self.op=="search":
             return "在目录内搜索并返回匹配的文本片段。搜索词为 "+a[1]
+        if self.op=="powershell":
+            return "以工作台账户执行，可跨盘、联网、读取隐私、删除文件或启动其他程序。文件保护与备份不适用。输出会发给 Gemini。\n请核查完整命令及引用的脚本。限时 120 秒，子进程可能继续运行。\n工作目录  "+a[0]+"\n\n"+a[1]
         if self.op=="shell":
             return "目录  "+a[0]+"\n\n"+a[1]+"\n\n使用固定命令模板，输出将返回给 Gemini。限时 20 秒。"
         if self.op == "listing":
@@ -181,6 +184,7 @@ class Gate:
             self.version += 1
 
     def eligible(self, r):
+        if r.op=="powershell":return False
         fs=r.workspace
         if fs is None or r.done.is_set() or self.workspace(r.owner) is not fs:
             return False
@@ -190,6 +194,7 @@ class Gate:
         except (Problem,OSError):return False
 
     def automatic(self, r):
+        if r.op=="powershell":return False
         mode = self.policies.get(r.owner,"ask")
         if mode=="project":return self.eligible(r)
         if not r.workspace or r.workspace.computer or r.op in MEDIA_OPS or r.op=="shell":return False
@@ -221,7 +226,9 @@ class Gate:
         if op not in TITLES or not owner:
             raise Problem("未授权。")
         if op=="shell":
-            if args[1].startswith("import_assets "):
+            if args[1].startswith("ps:"):
+                op,args="powershell",(args[0],args[1][3:].replace("\r\n","\n"))
+            elif args[1].startswith("import_assets "):
                 try:
                     if args[0] not in ("","."):raise ValueError
                     a=json.loads(args[1].split(" ",1)[1])
@@ -254,7 +261,9 @@ class Gate:
                         if len(start)!=1:raise Problem("请指定一个转写起点（秒）。")
                         op,args="inspect",(name,"",2,-1,start[0],30)
                     elif media.extension(args[0]) in media.MEDIA:op,args="inspect",(args[0],"",6,-1)
-            if op in MEDIA_OPS:
+            if op=="powershell":
+                args=desktop_ps.prepare(fs,*args)
+            elif op in MEDIA_OPS:
                 plan=assets.prepare(fs,*args) if op=="unpack" else media.prepare(fs,op,args)
                 args=(plan.path,plan)
             elif fs.computer:
@@ -340,6 +349,9 @@ class Gate:
             r.auto=automatic
             r.status = "running"
             self.version+=1
+            if r.op=="powershell":
+                threading.Thread(target=desktop_ps.execute,args=(self,r),daemon=True).start()
+                return True
             if r.op in BACKGROUND:
                 payload=r.args[0] if r.op=="image" else r.args[1]
                 threading.Thread(target=self.process_media,args=(r,payload),daemon=True).start()
@@ -356,6 +368,7 @@ class Gate:
                 else:
                     data = getattr(r.workspace, r.op)(*r.args)
                 if r.op=="listing":
+                    if r.workspace.computer:data["powershell"]=desktop_ps.HINT
                     data["approval"]="project" if self.policies.get(r.owner)=="project" else "local"
                     data["video_effects"]=('支持动态特效，不需要用户运行脚本。ZIP 导入使用 import_assets，旧客户端用 run_shell 的 command 传 '
                         'import_assets {"zip_path":"素材.zip","output_dir":"素材"}。仅解包媒体和字幕到新目录。'
@@ -494,7 +507,7 @@ def make_app(origin, port, auth, gate):
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=False,openWorldHint=False))
     async def run_shell(command:str,cwd:str=".")->CallToolResult:
-        """Request one locally approved development command. Supported: Get-Location, Get-ChildItem [dir], Get-Content file, Test-Path file, Get-FileHash file, node --check file.js, python -m py_compile file.py, node --version, python --version, ffprobe clip.mp4, ffmpeg -version. For video use inspect_media and render_video directly. No arbitrary scripts, pipelines or extra flags. Inspect exit_code in result."""
+        """Request one locally approved development command. Supported: Get-Location, Get-ChildItem [dir], Get-Content file, Test-Path file, Get-FileHash file, node --check file.js, python -m py_compile file.py, node --version, python --version, ffprobe clip.mp4, ffmpeg -version. For video use inspect_media and render_video directly. In computer mode only, prefix command with ps: for full Windows PowerShell including external tools and pipelines. Requires individual local approval every time. First preview file changes read-only. Check project TOOLS.md for tool paths. Inspect exit_code in result."""
         return content_result(await submit("shell",cwd,command))
 
     @mcp.tool(annotations=read)

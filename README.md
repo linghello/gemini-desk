@@ -8,7 +8,7 @@
 
 例如，在 Gemini 里说「检查项目里的原片，剪出前 8 秒、加标题并导出，然后回看检查字幕和声音」。工作台会读取本机素材、执行获准的剪辑并回传结果。
 
-[下载 v4.3.0](https://github.com/linghello/gemini-desk/releases/tag/v4.3.0) · [自定义域名](docs/domains.md) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
+[下载 v4.4.0](https://github.com/linghello/gemini-desk/releases/tag/v4.4.0) · [自定义域名](docs/domains.md) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
 
 ## 固定 HTTPS 地址，一次关联后可继续使用
 
@@ -24,6 +24,7 @@
 
 | 功能 | 支持内容 |
 | --- | --- |
+| [完整 PowerShell](docs/powershell.md) | 此电脑模式下逐条确认，可分析磁盘、整理跨盘文件和调用项目外工具。批准后可访问账户能访问的文件，不受项目保护 |
 | 文件与命令 | 浏览、搜索、读写与预览文件，运行受支持的开发命令 |
 | 素材导入 | 从本机 ZIP 提取图片、音视频与字幕，跳过脚本 |
 | 素材分析 | 带时间码的抽帧、播放片段、音量检查、系统 OCR，可选离线画面描述和转写 |

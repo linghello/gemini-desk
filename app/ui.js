@@ -127,7 +127,7 @@ function connections(){
  '<p class="sub">2　粘贴地址并完成 Google 授权。将授权网页的 One-time request code 填在这里。</p><div class="pairbox"><input type="password" id="token" autocomplete="off" placeholder="一次性配对码" maxlength="100">'+btn('pair','确认配对','tick','primary')+'</div><div id="pairInfo"></div><p class="sub">3　返回原授权页，点击 Continue to application，再保存 Gemini Desk。请勿把配对码发送到聊天中。</p></div><div class="notice">固定地址由 ngrok 账号提供。关闭窗口会收起到托盘。使用原账号和原地址重新启动时，只要 Google 授权有效就能恢复。</div>';
 }
 function help(){
- return '<div class="card"><h2>Gemini Desk 4.2 · 开始使用</h2><ol><li>在连接管理里添加账号。关联成功后，在左下角选择对应连接。</li><li>回到工作台，选定项目文件夹和审批方式。工作区切换后原有待审批请求会取消。</li><li>在 Gemini 输入 <b>@Gemini Desk</b>，从候选列表中点选，再说出你的任务。</li></ol><div class="code">请在本机工作区创建 demo/index.html，实现一个离线记事本。用 write_text 保存，并告诉我校验结果。</div><div class="flex">'+btn('gemini','打开 Gemini','arrow','primary')+btn('go-users','连接管理','users')+'</div></div>'+
+ return '<div class="card"><h2>Gemini Desk 4.4 · 开始使用</h2><ol><li>在连接管理里添加账号。关联成功后，在左下角选择对应连接。</li><li>回到工作台，选定项目文件夹和审批方式。工作区切换后原有待审批请求会取消。</li><li>在 Gemini 输入 <b>@Gemini Desk</b>，从候选列表中点选，再说出你的任务。</li></ol><div class="code">请在本机工作区创建 demo/index.html，实现一个离线记事本。用 write_text 保存，并告诉我校验结果。</div><div class="flex">'+btn('gemini','打开 Gemini','arrow','primary')+btn('go-users','连接管理','users')+'</div></div>'+
  '<div class="card"><h2>常见问题</h2>'+[
  ['如何同时使用项目和其他磁盘？','在工作台切换到“此电脑”，核对盘符后点“选择项目”。此时 list_files(".")、相对文件名、搜索和命令都从项目开始，跨项目用 D:/素材 等路径逐次申请。切换项目会取消原项目的待处理请求。'],
  ['怎样减少重复确认？','在待审批页选“默认全部运行”并核对连接和项目。已排队的同项目请求和新请求都会自动处理，包括受支持的命令和影音操作。恢复手动批准即可关闭。单文件夹还可只自动读取或读写文本、图片和目录，命令和影音处理需单独批准。Google 侧的确认由 Google 管理。'],
@@ -135,11 +135,11 @@ function help(){
  ['怎样做视频？','先让 Gemini 用 inspect_media 查看素材，指定一个时间点可看大图。用 render_video 取片段、变速、拼接、调音量、加配乐或中文字幕。支持完整画面与裁切铺满、淡入淡出、横竖屏。每次最多 32 段、30 分钟，导出新 MP4，最高 1920×1080 或 1080×1920。成片完整解码后返回抽帧、校验值和提示。'],
  ['能看懂什么？','抽帧是带时间码的真实图像，默认 6 帧，可指定 1 至 12 个时间点。音量统计默认取前 30 秒，可显式申请从指定时间起最多 12 秒的试听。Gemini 可能只拿到文字。4.2 会返回本机 OCR、关键帧描述和时间码，抽样推断可能出错。指定转写起点可用本机 Whisper 转写 1 到 120 秒。'],
  ['支持哪些影音格式？','视频支持 '+(S.formats?.video||[]).join(' ')+'。音频支持 '+(S.formats?.audio||[]).join(' ')+'。文件浏览可在本机播放片段，支持 UTF-8 SRT 字幕。单个影音文件上限 64 GiB，实际能否读取还取决于编码。'],
- ['能读图和执行哪些命令？','read_image 返回 PNG、JPEG、GIF、BMP、WebP 的图像预览，动图只传首帧。search_text 支持跨文件搜索。run_shell 支持单条 ffprobe、ffmpeg -version、Get-Location、Get-ChildItem [目录]、Get-FileHash 文件、Get-Content 文件、Test-Path 文件、python --version、python -m py_compile 文件.py、node --version、node --check 文件.js。只执行固定模板，不运行任意脚本。检查结果请看 exit_code。'],
+ ['能读图和执行哪些命令？','read_image 返回 PNG、JPEG、GIF、BMP、WebP 的图像预览，动图只传首帧。search_text 支持跨文件搜索。run_shell 支持单条 ffprobe、ffmpeg -version、Get-Location、Get-ChildItem [目录]、Get-FileHash 文件、Get-Content 文件、Test-Path 文件、python --version、python -m py_compile 文件.py、node --version、node --check 文件.js。此电脑模式可另用 ps: 提交完整 PowerShell，必须逐次批准。可让 Gemini 用 Get-Command 查询工具并记录到项目 TOOLS.md。检查结果请看 exit_code。'],
  ['换账号还能用吗？','在新账号的关联应用中添加同一地址并配对。新连接从手动批准开始。这里按授权连接区分账号，Google 不会把邮箱传给本机，请用备注名区分。账号需要有自定义 MCP 应用入口。'],
  ['Gemini 显示 pending 怎么办？','在“待审批”里核对文件和操作。批准后在原对话重新 @ 选择 Gemini Desk，让它用 request_status 查询该请求编号。审批有效期 4 分钟，running 表示本机仍在处理，可在活动记录查看进度。回执从完成时起保留约 15 分钟。'],
  ['如何查看文件或恢复旧版？','文件浏览可在本窗口预览视频、音频、图片和 UTF-8 文本，不会执行脚本。覆盖前自动备份。点击下方“打开备份”，每个时间目录的 path.txt 记录原相对路径，original.bin 是原件。暂停后按原名称另存回项目即可。'],
- ['本地权限的边界是什么？','此电脑模式排除系统和应用数据目录、常见凭据路径、隐藏项、其他用户目录及重解析点。普通文件也可能含有私人信息，批准前请核对具体路径。仅开放常见文本、代码、字幕和受支持的影音扩展名。文本上限 256 KiB，图片上限 16 MiB。支持查看、搜索、写入、精确替换、语法检查和受限开发命令。禁止删除、隐藏路径和符号链接。读取会把内容交给 Gemini。请不要向它开放含密钥或私人信息的项目。'],
+ ['本地权限的边界是什么？','普通文件接口排除系统和应用数据目录、常见凭据路径、隐藏项、其他用户目录及重解析点。普通文件也可能含有私人信息，批准前请核对具体路径。仅开放常见文本、代码、字幕和受支持的影音扩展名。文本上限 256 KiB，图片上限 16 MiB。支持查看、搜索、写入、精确替换、语法检查和受限开发命令。禁止删除、隐藏路径和符号链接。读取会把内容交给 Gemini。请不要向它开放含密钥或私人信息的项目。'],
  ['暂停、退出和重启有什么区别？','暂停会拒绝排队中的请求，保留当前连接。点 × 会收起到系统托盘。双击托盘图标或桌面快捷方式即可打开。退出会停止服务。重新打开时会使用同一 ngrok 账号的固定地址并恢复有效授权，无需重复配对。Google 授权过期或被撤销时需要重新关联。']
  ].map(([t,p],i)=>'<details '+(i?'':'open')+'><summary>'+t+'</summary><p>'+p+'</p></details>').join('')+'<div class="flex">'+btn('backup','打开备份','history')+'</div></div>';
 }
@@ -204,7 +204,7 @@ async function reviewPC(){
  const x=await api('computer_review');
  if(owner!==picked||!$('modal').open)return;
  const what='<p class="sub"><b>'+esc(profile.name)+'</b> 可以请求访问下列本地固定盘中的普通文件。</p>'+driveChips(x.drives);
- const note='<div class="detailsPC"><div>'+ic('ask')+'<span><b>从手动批准开始</b><small>保留可用的项目文件夹。可另行为项目开启自动运行，跨项目仍需逐次批准。批准读取的内容会发给 Gemini。</small></span></div><div>'+ic('lock')+'<span><b>保留保护范围</b><small>排除系统目录、应用数据、常见密钥路径、其他用户目录和链接。不支持删除。</small></span></div></div>';
+ const note='<div class="detailsPC"><div>'+ic('ask')+'<span><b>从手动批准开始</b><small>保留可用的项目文件夹。可另行为项目开启自动运行，跨项目仍需逐次批准。批准读取的内容会发给 Gemini。</small></span></div><div>'+ic('lock')+'<span><b>保留保护范围</b><small>排除系统目录、应用数据、常见密钥路径、其他用户目录和链接。普通接口不支持删除。单独批准的 PowerShell 可越过这些限制，访问全机、联网或删除文件。</small></span></div></div>';
  modal('开启此电脑？',what+note+'<p class="sub">权限会保存在此连接中。切回单个文件夹即可关闭，之后新增的磁盘需要重新确认。</p>',btn('switch','返回')+btn('yes','开启此电脑','pc','primary'),async()=>{await api('computer_enable',{key:owner,token:x.token});folder='.';chosen='';page='home';toast('已开启此电脑，每次操作都需要你批准')});
 }
 function switchTo(path){
@@ -282,7 +282,7 @@ async function detail(id){
  const summary='<div class="line">'+status(r)+'<span>'+esc(r.name)+'</span><span class="grow"></span><small class="mono">'+esc(id.slice(-6))+'</small>'+(can?'<small id="ttl" data-id="'+id+'">'+r.ttl+' 秒后过期</small>':'')+'</div><div class="pathtext sub">'+esc(scope)+'</div><h3 class="pathtext">'+esc(r.path)+'</h3>';
  const result=d.media?mediaSummary(d.media)+evidencePic(d.media)+observations(d.media)+(d.media.warnings||[]).map(t=>'<p class="sub">'+esc(t)+'</p>').join('')+(d.media.audio_data?'<audio controls src="data:audio/wav;base64,'+d.media.audio_data+'"></audio>':''):'';
  const run=r.status==='running'?'<div class="notice line" id="stage" data-id="'+id+'">'+esc(d.stage||'正在处理')+'</div>':'';
- const controls=can?btn('reject-'+id,'拒绝','','danger')+'<span class="grow"></span>'+(canProject?btn('auto-'+id,'默认全部运行','always'):'')+btn('allow-'+id,'仅允许一次','tick','primary'):
+ const controls=can?btn('reject-'+id,'拒绝','','danger')+'<span class="grow"></span>'+(canProject?btn('auto-'+id,'默认全部运行','always'):'')+btn('allow-'+id,r.op==='powershell'?'确认执行完整命令一次':'仅允许一次','tick',r.op==='powershell'?'danger':'primary'):
   (d.can_stop?btn('stopjob-'+id,'停止处理','ban','danger'):'')+(d.media?btn('review-'+id,'在文件浏览中查看','play','primary'):'')+btn('cancel','关闭');
  modal(r.action,summary+run+result+'<pre>'+esc(d.text)+'</pre>'+(d.error?'<div class="err">'+esc(d.error)+'</div>':'')+(d.sha?'<small class="mono pathtext">SHA-256 '+esc(d.sha)+'</small>':''),controls,null,true);
 }
