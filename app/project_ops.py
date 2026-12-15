@@ -41,10 +41,19 @@ def _now():
 
 
 def _sha_file(path):
+    before = plain(path)
+    if not before or not stat.S_ISREG(before.st_mode):
+        raise Problem("校验对象不是普通文件，请重新提交。")
     h = hashlib.sha256()
     with path.open("rb") as f:
+        if not os.path.samestat(before, os.fstat(f.fileno())):
+            raise Problem("文件已被替换，请重新提交。")
         while chunk := f.read(1024 * 1024):
             h.update(chunk)
+    after = plain(path)
+    if (not after or not os.path.samestat(before, after)
+            or (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns)):
+        raise Problem("校验时文件已变化，请重新提交。")
     return h.hexdigest()
 
 
@@ -295,20 +304,24 @@ def git_command(fs, action, payload):
     raise Problem("请检查 Git 参数。")
 
 
-def git_run(fs, cmd):
+def git_run(fs, cmd, *, output_limit=32000):
     git = shutil.which("git.exe") or shutil.which("git")
     if not git:
         raise Problem("未找到 Git。")
     repo = _git_repo(fs)
-    return _run_git_sync(git, repo, ["-c", "core.fsmonitor=false", *cmd], 60, 32000)
+    return _run_git_sync(git, repo, ["-c", "core.fsmonitor=false", *cmd], 60, output_limit)
 
 
-def _git_small(fs, cmd):
-    try:
-        data = git_run(fs, cmd)
-        return (data.get("stdout") or "").strip(), int(data.get("exit_code") or 0)
-    except Exception:
-        return "", 1
+def _git_checked(fs, cmd, *, missing_ok=False, limit=32000):
+    # A failed or truncated read is not a valid approval snapshot. Avoid refreshing
+    # the user's index (and its stat cache) just to display the approval card.
+    data = git_run(fs, ["--no-optional-locks", *cmd], output_limit=limit)
+    text = data.get("stdout") or ""
+    if missing_ok and data.get("exit_code") == 1 and not data.get("timed_out") and not text:
+        return ""
+    if data.get("timed_out") or data.get("exit_code") != 0 or len(text) > limit:
+        raise Problem("无法完整核对 Git 状态，请检查仓库后重新提交。")
+    return text
 
 
 def _sanitize_remote(value):
@@ -326,32 +339,50 @@ def _sanitize_remote(value):
     return value
 
 
-def _git_fingerprint(fs, repo):
-    head, _ = _git_small(fs, ["rev-parse", "HEAD"])
-    branch, _ = _git_small(fs, ["branch", "--show-current"])
-    status = git_run(fs, ["status", "--porcelain=v1", "-z"])
-    index = repo / ".git" / "index"
-    index_hash = digest(index.read_bytes()) if index.is_file() else ""
-    raw = "\0".join((head, branch, index_hash, digest((status.get("stdout") or "").encode("utf-8"))))
-    return digest(raw.encode("utf-8"))[:16]
+def _git_fingerprint(fs, repo, remote=""):
+    # Porcelain v2 --branch includes the HEAD object ID / unborn marker and branch.
+    status = _git_checked(fs, ["status", "--porcelain=v2", "--branch", "-z"], limit=4 * 1024 * 1024)
+    if not status.startswith("# branch.oid "):
+        raise Problem("无法核对 Git HEAD 状态，请重新提交。")
+    state = [digest(status.encode("utf-8")), remote]
+    for name in ("index", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"):
+        path = repo / ".git" / name
+        state.append(_sha_file(path) if plain(path) else "")
+    return digest(json.dumps(state).encode("utf-8"))[:24]
 
 
 def _git_detail(fs, action, cmd):
     repo = _git_repo(fs)
     detail = "git " + json.dumps(cmd, ensure_ascii=False)
+    remote = ""
     if action == "commit":
-        stat, _ = _git_small(fs, ["diff", "--cached", "--stat"])
-        detail += "\n提交范围：整个暂存区。\n" + (stat or "当前暂存区为空。")
+        summary = _git_checked(fs, ["diff", "--cached", "--no-ext-diff", "--no-textconv", "--stat"]).strip()
+        detail += "\n提交范围：整个暂存区。\n" + (summary or "当前暂存区为空。")
         detail += "\n仓库钩子可能运行本机程序。"
     elif action == "stage":
         detail += "\n只暂存列出的文件，其他未暂存改动保持不变。"
     elif action == "switch":
-        current, _ = _git_small(fs, ["branch", "--show-current"])
+        current = _git_checked(fs, ["branch", "--show-current"]).strip()
         detail += f"\n当前分支：{current or '(分离 HEAD 或尚无提交)'}\n切换或创建分支可能改写工作树；仓库钩子可能运行本机程序。"
     elif action == "push":
-        remote, _ = _git_small(fs, ["remote", "get-url", "origin"])
-        detail += "\n目标远程：" + (_sanitize_remote(remote) or "origin 未配置") + "\n将此分支发送到 origin，含本地提交历史。"
-    detail += "\n仓库状态指纹：" + _git_fingerprint(fs, repo) + "\n仅批准本次 Git 写入。"
+        remote = _git_checked(fs, ["remote", "get-url", "--push", "--all", "origin"])
+        if not remote.strip():
+            raise Problem("未配置 origin 推送地址。")
+        detail += "\n目标远程：" + "\n".join(_sanitize_remote(url) for url in remote.splitlines())
+        detail += "\n将此分支发送到 origin，含本地提交历史。"
+    detail += "\n仓库状态指纹：" + _git_fingerprint(fs, repo, remote)
+    if action == "stage":
+        # A second edit can leave exactly the same Git status (e.g. " M" or "??").
+        for rel in cmd[3:]:
+            detail += f"\n{rel} · SHA-256：{_sha_file(repo / rel)}"
+    elif action in ("switch", "push"):
+        ref = "refs/heads/" + cmd[-1] if action == "switch" else cmd[-1].split(":")[0]
+        create = action == "switch" and "-c" in cmd
+        oid = _git_checked(fs, ["rev-parse", "--verify", "--quiet", ref], missing_ok=create).strip()
+        if create and oid:
+            raise Problem("目标分支已存在，请重新选择。")
+        detail += f"\n分支版本：{ref} · {oid or '(尚未创建)'}"
+    detail += "\n只读查询。" if action in GIT else "\n仅批准本次 Git 写入。"
     return detail
 
 
@@ -706,14 +737,20 @@ def _prepare_file_payload(fs, action, payload):
             _safe_dir_entries(sh, srel)
         if action == "rename" and Path(srel).parent != Path(drel).parent:
             raise Problem("rename 只能改同一目录内名称；跨目录请用 move。")
-        if plain(dtarget) is not None and not overwrite:
+        dst = plain(dtarget)
+        if dst is not None and not overwrite:
             raise Problem("目标已存在；如需覆盖文件请在核对差异后显式传 overwrite=true。")
-        if sst and stat.S_ISDIR(sst.st_mode) and plain(dtarget) is not None:
+        if stat.S_ISDIR(sst.st_mode) and dst is not None:
             raise Problem("目标已存在，且目录不支持覆盖。")
         verb = {"copy": "复制", "move": "移动", "rename": "重命名"}[action]
         detail = f"{verb}\n来源：{sdisplay}\n目标：{ddisplay}\n"
-        if plain(dtarget) is not None:
+        if dst is not None:
+            if starget == dtarget:
+                raise Problem("来源和目标不能是同一个文件。")
+            if dst.st_size > 512 * 1024 * 1024:
+                raise Problem("覆盖目标过大。")
             detail += "将覆盖已有目标文件；覆盖前会保留受保护备份。\n"
+            detail += f"来源 SHA-256：{_sha_file(starget)}\n目标 SHA-256：{_sha_file(dtarget)}\n"
         if fs.computer and sh is not dh:
             detail += "跨磁盘或跨项目移动：只在已授权的此电脑固定盘内执行。\n"
         return detail, {"source": (sh, srel, starget, sdisplay), "dest": (dh, drel, dtarget, ddisplay),
@@ -939,13 +976,8 @@ def prepare(fs, action, payload):
         if not set(payload) <= {"project_dir"}:
             raise Problem("godot_status 仅支持 project_dir。")
         detail = "检查本机 Godot 与项目状态。"
-    elif action == "godot_launch":
-        project = _project_root(fs)
-        if payload.get("project_dir"):
-            _, _, project, _ = _locate(fs, payload["project_dir"], directory=True)
-        opts = godot_ops.launch_options(project, payload)
-        detail = ("启动可信 Godot 项目\n可执行文件：" + opts["executable"] + "\n项目：" + opts["project_dir"] +
-                  f"\n超时：{opts['timeout']} 秒\n幂等键：{opts.get('idempotency_key') or '(无)'}")
+    elif action in ("run", "godot_launch"):
+        detail, _, _, _ = review_jobs.prepare_launch(fs, action, payload)
     elif action == "godot_input":
         if not set(payload) == {"window_title", "steps"}:
             raise Problem("godot_input 需要 window_title 和 steps。")
@@ -959,8 +991,6 @@ def prepare(fs, action, payload):
             raise Problem("godot_record 需要 window_title、seconds，可选 fps、steps。")
         godot_ops.normalize_steps(payload.get("steps") or [{"action": "wait"}]) if payload.get("steps") else None
         detail = "采集明确指定窗口的短录屏。\n" + payload["window_title"] + f" · {payload.get('seconds')} 秒 · {payload.get('fps', 10)} fps"
-    elif action == "run":
-        detail = review_jobs.review(action, payload, _project_root(fs))
     elif action == "task_presets":
         if payload:
             raise Problem("task_presets 不接收参数。")

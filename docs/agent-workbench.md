@@ -10,7 +10,7 @@
 {"action":"open","payload":{"title":"项目 A"}}
 ```
 
-返回 `session_id` 后，把同一个 `session_id` 传给 `project_action`、`list_files`、`read_text`、`render_video` 等工具。没有传 `session_id` 的旧调用仍使用连接默认工作区。
+返回 `session_id` 后，在发起操作、`request_status`、`task_status` 和 `task_list` 中都传同一个 ID。不同会话或工作区不会共用任务回执。旧客户端不传 ID 时只能访问连接默认工作区及旧式调用产生的回执。可在本机「会话项目」打开「要求会话 ID」，阻止遗漏 ID 的调用回退到默认工作区；新会话需要明确绑定项目后才能发起文件或任务操作。
 
 在工作台「会话项目」里，可以为每个 session 绑定独立项目、选择继承 / 只读 / 逐次询问 / 暂停、重命名或关闭。某个聊天绑定新项目不会改变其他聊天。Google 的原生聊天编号不会通过官方 MCP 传给本机，因此无法自动推断“当前是哪个网页聊天”，需要模型显式保存并复用 `session_id`。
 
@@ -39,7 +39,7 @@
 
   也会识别 `package.json` 的 `test/build/lint/dev/start` 和 Python 测试项目。`run` 可用 `{"preset":"unit"}` 调用；预设只替换 argv，仍按本机审批运行。
 - `task_control {"task_id":"...","op":"cancel|pause|resume|priority|instruct", ...}` 控制任务。暂停 / 恢复使用 Windows 进程树暂停；取消、超时和服务退出关闭 Job Object，清理子进程。日志分段保存在 `tasks` 状态目录，返回退出码、stderr、指令和改动文件。
-- 同一项目任务串行，最多同时运行 3 个不同项目；工作台也支持暂停排队、插队和提高优先级。服务在断线重连期间保留任务；真实进程重启后旧运行任务会明确标记为 `interrupted`，不会自动重跑。
+- 同一项目任务串行，最多同时运行 3 个不同项目；工作台也支持暂停排队、插队和提高优先级。服务在断线重连期间保留任务；真实进程重启后旧运行任务会明确标记为 `interrupted`，不会自动重跑。 已结束任务的文件变化基于任务前后有界快照保存，查询时不再重扫项目。回执可能标记为部分或不可用；这是任务窗口内观察到的文件变化，不保证能区分同时进行的手动编辑。补充指令会出现在回执里，等模型下次查看，不会直接改变已经运行的命令。
 
 ### Web、Windows 与 Godot
 
@@ -70,3 +70,5 @@
 - 当前 checkout 没有生成的视觉模型、Whisper 和 QuickJS/Skia 包，因此 OCR、可选转写和自定义动态特效没有重新跑实际模型；标准视频导入、剪辑、导出、重新抽帧、ZIP 导入和图片读取已回归通过。
 - 在临时源码副本中从 Python 3.12 实际创建了全新隔离 `.venv`、安装了 requirements 并运行安装脚本自检，WebView2、Python 包和 FFmpeg 检查通过；为了缩短测试时间跳过了可选视觉/渲染包，未在全新 Windows 操作系统镜像上实际装包。
 - 未连接真实 Godot 二进制；Windows 单窗口截图、按键和动画录制使用独立 Tk 测试窗口实测。
+
+见 [工作台回归验收](workbench-regression.md)，用两个真实网页聊天验证工作区和任务隔离。

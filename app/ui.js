@@ -162,7 +162,7 @@ function help(){
  ['暂停、退出和重启有什么区别？','暂停会拒绝排队中的请求，保留当前连接。点 × 会收起到系统托盘。双击托盘图标或桌面快捷方式即可打开。退出会停止服务。重新打开时会使用同一 ngrok 账号的固定地址并恢复有效授权，无需重复配对。Google 授权过期或被撤销时需要重新关联。']
  ].map(([t,p],i)=>'<details '+(i?'':'open')+'><summary>'+t+'</summary><p>'+p+'</p></details>').join('')+'<div class="flex">'+btn('backup','打开备份','history')+'</div></div>';
 }
-function sessionPolicyName(s){return s.mode==='inherit'?(modes[A?.mode||'ask']?.[0]||'继承连接'):(sessionModes[s.mode]?.[0]||s.mode)}
+function sessionPolicyName(s){if(s.needs_binding)return '待绑定';return s.mode==='inherit'?(modes[s.effective_mode||A?.mode||'ask']?.[0]||'继承连接'):(sessionModes[s.mode]?.[0]||s.mode)}
 function sessionsPage(){
  if(!picked)return '<div class="card">'+empty('sessions','先选择一个连接','在连接管理中选定 Google 账号后，可以为每个聊天创建独立会话和项目。')+'</div>';
  const mine=S.sessions.filter(s=>s.owner===picked);
@@ -172,18 +172,19 @@ function sessionsPage(){
   return '<div class="card sessionCard '+(active?'current':'')+'"><div class="line"><h2 class="grow clip">'+esc(s.title)+'</h2><span class="badge '+(active?'green':'purple')+'">'+(active?'当前本地预览':'独立会话')+'</span>'+'<span class="badge '+(s.available?'blue':'bad')+'">'+esc(sessionPolicyName(s))+'</span></div>'+
    '<p class="sub pathtext" title="'+esc(s.project)+'">'+esc(s.project||'等待绑定项目')+'</p>'+
    '<div class="sub mono">'+esc(s.id)+' · 创建 '+esc(s.created)+'</div>'+
-   '<div class="flex sessionActions">'+btnp('sessionuse-'+s.id,active?'已选用':'用于本地预览','folder',active?'primary':'',s.id)+
+   '<div class="flex sessionActions">'+(s.available?btnp('sessionuse-'+s.id,active?'已选用':'用于本地预览','folder',active?'primary':'',s.id):'')+
    btnp('sessionbind-'+s.id,'绑定项目','swap','',s.id)+
    (s.mode==='pause'?btnp('sessionresume-'+s.id,'恢复','play','',s.id):btnp('sessionpause-'+s.id,'暂停','pause','',s.id))+
    btnp('sessionclose-'+s.id,'关闭','ban','',s.id)+'</div>'+
    '<div class="line sessionModes">'+Object.keys(sessionModes).filter(k=>k!=='pause').map(k=>'<button class="chip '+(s.mode===k?'selected':'')+'" data-act="sessionmode-'+s.id+'-'+k+'" data-p="'+esc(s.id)+'">'+esc(sessionModes[k][0])+'</button>').join('')+'</div></div>';
  }).join('');
- const grants=(S.grants||[]).filter(g=>g.owner===picked).map(g=>'<div class="row"><span class="grow"><b>'+esc(g.label||g.op)+'</b><small class="clip">'+esc((g.action?g.action+' · ':'')+(g.project||''))+'</small></span><button class="btn" data-act="grantrevoke-'+g.id+'">撤销</button></div>').join('');
- return '<div class="notice line">'+ic('sessions')+'<span class="grow">每个 Gemini 聊天可先调用 <b>session_action(open)</b> 获取 session_id；再在电脑端为它绑定独立项目。切换一个聊天的项目不会改变其他聊天。未传 session_id 的旧调用继续使用连接默认工作区。</span></div>'+
-  '<div class="card"><div class="line"><h2 class="grow">会话</h2><span class="badge green">'+mine.length+' 个</span><button class="btn primary" data-act="session-new">'+ic('plus')+'新建会话</button></div><p class="sub">授权规则按“连接 + 项目”绑定。切换项目或恢复手动批准会清除该项目的同类授权。</p>'+
+ const grants=(S.grants||[]).filter(g=>g.owner===picked).map(g=>'<div class="row"><span class="grow"><b>'+esc(g.label||g.op)+'</b><small class="clip">'+esc((g.session||'连接默认')+' · '+(g.project||''))+'</small></span><button class="btn" data-act="grantrevoke-'+g.id+'">撤销</button></div>').join('');
+ const rule=A.requireSession?'已要求会话 ID。绑定项目后才能工作。':'兼容旧调用：未带编号时使用连接默认工作区。';
+ return '<div class="notice line">'+ic('sessions')+'<span class="grow">每个 Gemini 聊天先调用 <b>session_action(open)</b> 获取 session_id，后续操作和查询都带上同一编号。'+rule+'</span>'+btn('session-required',A.requireSession?'允许旧调用':'要求会话 ID','shield')+'</div>'+
+  '<div class="card"><div class="line"><h2 class="grow">会话</h2><span class="badge green">'+mine.length+' 个</span><button class="btn primary" data-act="session-new">'+ic('plus')+'新建会话</button></div><p class="sub">绑定到不同项目后，不继承连接默认项目的自动运行授权。选择“逐次询问”或暂停会话会清除该会话的同类授权。</p>'+
   (rows||empty('sessions','还没有独立会话','点击“新建会话”，再把一个项目绑定到它。'))+'</div>'+
   (cur?'<div class="card"><div class="line"><h2 class="grow">本地正在使用：'+esc(cur.title)+'</h2>'+btn('sessionclear','回到连接默认','back')+'</div><p class="sub">文件浏览和本机预览会使用这个会话的项目：'+esc(cur.project)+'</p></div>':'')+
-  '<div class="card"><div class="line"><h2 class="grow">同类低风险授权</h2><span class="badge amber">'+((S.grants||[]).filter(g=>g.owner===picked).length)+' 条</span></div><p class="sub">仅用于同一连接、同一项目内的低风险只读请求。完整 PowerShell、删除、运行任务和 Git 写入永远逐次确认。</p><div class="list">'+(grants||empty('shield','没有长期同类授权','审批低风险只读请求时可以选择“允许同类”。'))+'</div></div>';
+  '<div class="card"><div class="line"><h2 class="grow">同类低风险授权</h2><span class="badge amber">'+((S.grants||[]).filter(g=>g.owner===picked).length)+' 条</span></div><p class="sub">仅用于同一连接、同一会话和同一项目内的低风险只读请求。完整 PowerShell、删除、运行任务和 Git 写入永远逐次确认。</p><div class="list">'+(grants||empty('shield','没有长期同类授权','审批低风险只读请求时可以选择“允许同类”。'))+'</div></div>';
 }
 function taskRow(t){
  const state=taskStates[t.state]||[t.state,''];
@@ -273,7 +274,7 @@ async function sync(force=false){
   if(next.id!==picked||pathOld!==next.path||before?.project!==next.project){folder=next.project||'.';chosen=''}
   if(next.id!==picked)selectedSession='';
   picked=next.id;A=next;S=x;version=sig;
-  if(selectedSession&&!x.sessions?.some(s=>s.id===selectedSession&&s.owner===picked))selectedSession='';
+  if(selectedSession&&!x.sessions?.some(s=>s.id===selectedSession&&s.owner===picked&&s.available))selectedSession='';
   const incoming=x.requests.filter(r=>r.status==='pending'&&!r.auto&&!seen.has(r.id));seen=new Set(x.requests.map(r=>r.id));
   const stage=$('modal').open&&$('stage');if(stage){const job=x.requests.find(r=>r.id===stage.dataset.id);if(job?.status==='running')stage.textContent=job.stage||'正在处理';else if(job)await detail(job.id);else $('modal').close()}
   if(page==='folder'&&!force&&before?.id===picked&&pathOld===next.path&&before?.project===next.project&&!next.missing){nav()}else if(page==='users'&&($('token')?.value||document.activeElement===$('token'))&&!force&&before?.id===picked){nav()}else{render()}
@@ -462,8 +463,13 @@ async function action(cmd,b){
    const similar=cmd.startsWith('similar-');
    await api('decision',{key:r.owner,id:r.id,allow,allow_similar:similar});toast(similar?'已允许同项目同类低风险请求':(allow?'已批准操作':'已拒绝操作'));d.close();await sync(true);return
  }
+ if(cmd==='session-required'){
+   const value=!A.requireSession;
+   const note=value?'此连接必须使用已绑定项目的会话。未带编号或未绑定的工作请求会被拒绝，相关待处理请求和同类授权会撤销。请在本机查看会话列表。':'未带编号的请求可以再次使用默认工作区，Gemini 可列出这个连接的会话。';
+   confirmBox(value?'要求会话 ID？':'允许旧调用？','<p class="sub">'+esc(A.name)+' · '+note+'</p>','确认',()=>api('session_required',{value}),!value);return
+ }
  if(cmd==='session-new'){
-   modal('新建独立会话','<p class="sub">每个聊天使用自己的 session_id 与项目。新会话默认继承当前连接的权限设置，绑定项目后立即独立。</p><div class="pairbox"><input id="newSessionTitle" maxlength="80" placeholder="例如：视频项目 A"></div>',cancel()+btn('sessioncreate','创建会话','plus','primary'),async()=>{const x=await api('session_open',{title:$('newSessionTitle').value});selectedSession=x.id;toast('已创建会话 '+x.title)});return
+   modal('新建独立会话','<p class="sub">每个聊天使用自己的 session_id 与项目。'+(A.requireSession?'请先绑定项目，再让 Gemini 开始工作。':'新会话默认继承当前连接的权限设置。')+'</p><div class="pairbox"><input id="newSessionTitle" maxlength="80" placeholder="例如：视频项目 A"></div>',cancel()+btn('sessioncreate','创建会话','plus','primary'),async()=>{const x=await api('session_open',{title:$('newSessionTitle').value});selectedSession=x.available?x.id:'';toast('已创建会话 '+x.title)});return
  }
  if(cmd.startsWith('sessionuse-')){selectedSession=suffix;folder='.';chosen='';page='home';toast('本地预览与文件浏览已切换到该会话项目');await sync(true);return}
  if(cmd==='sessionclear'){selectedSession='';folder=defaultBrowse();chosen='';toast('已回到连接默认工作区');await sync(true);return}

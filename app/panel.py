@@ -97,6 +97,9 @@ class Panel:
             raise Problem("连接已失效，请重新选择。")
         if not key and self._links:
             raise Problem("请先选择一个连接。")
+        if session_id and self._gate.sessions.requires_id(key):
+            if not self._gate.sessions.get(key,session_id).get("scope_root"):
+                raise Problem("请先为会话绑定项目。")
         return self._gate.workspace(key, session_id)
 
     def _snapshot(self):
@@ -109,6 +112,7 @@ class Panel:
                 fs=g.workspace(k)
                 links.append(dict(id=k,name=g.names.get(k,v),path=g.missing.get(k,str(fs.root)),
                     missing=k in g.missing,mode=g.policies.get(k,'ask'),
+                    requireSession=g.sessions.requires_id(k),
                     computer=fs.computer,drives=list(fs.drives) if fs.computer else [],
                     project=fs.project if fs.computer else None))
             queue=[]
@@ -287,7 +291,8 @@ class Panel:
                 can_stop=(r.op in ("inspect","render","image","unpack") or (r.op=="project_action" and r.args[1] in ("run","preview","godot_launch"))) and r.status=="running" and not r.published
                 choice=json.loads(r.args[2]) if r.op=="project_action" and r.args[1]=="choice" else {}
                 return dict(text=text,error=err,sha=(r.result or {}).get("sha256",""),media=data,
-                    stage=r.stage,eligible=g.eligible(r),can_stop=can_stop,risk=r.risk,session=r.session,
+                    stage=r.stage,eligible=g.eligible(r) and r.workspace is g.workspace(r.owner),
+                    can_stop=can_stop,risk=r.risk,session=r.session,
                     ownerName=owner_name,project=project,command=text,
                     can_similar=bool(r.status=="pending" and r.risk=="low" and r.grant_info),can_revoke_pending=r.status=="pending",
                     choices=choice.get("options",[]),question=choice.get("question",""))
@@ -316,7 +321,7 @@ class Panel:
                         raise Problem("仅同类低风险只读请求可以使用“允许同类”。")
                 if a.get("always") and r.session:
                     sess=g.sessions.get(key,r.session)
-                    if not sess or sess.get("mode")!="inherit":
+                    if not sess or sess.get("mode")!="inherit" or r.workspace is not g.workspace(key):
                         raise Problem("该会话有自己的权限设置，请通过会话策略调整。")
                 if a.get("always") and (r.workspace.computer or r.op in ("inspect","render","shell","project_action")):
                     raise Problem("请使用项目的「默认全部运行」设置。")
@@ -332,6 +337,9 @@ class Panel:
                 raise Problem("该请求已失效。")
             if r.status=="failed": raise Problem(r.result["error"])
             return {"status":r.status,"similar":bool(a.get("allow_similar") and a.get("allow") is True)}
+        elif op=="session_required" and key:
+            self._get(key)
+            return g.require_session(key,a.get("value"))
         elif op=="session_open" and key:
             self._get(key)
             item=g.open_session(key,a.get("title",""))
@@ -354,6 +362,7 @@ class Panel:
                 return {"session":g.set_session_policy(key,a["session_id"],"pause")}
             current=g.sessions.get(key,a["session_id"])
             if not current:raise Problem("会话不存在。")
+            if current.get("mode")!="pause":raise Problem("该会话未暂停。")
             return {"session":g.set_session_policy(key,a["session_id"],current.get("resume_mode") or "inherit")}
         elif op=="session_rename" and key:
             updated=g.sessions.update(key,a["session_id"],title=a["title"])
@@ -401,7 +410,15 @@ class Panel:
             return desktop_ops.reveal(str(target),"directory" if target.is_dir() else "file")
         elif op=="pick":
             import webview
-            fs=self._get(key,a.get("session_id",""))
+            fs=self._get(key)
+            sid=a.get("session_id","")
+            if sid:
+                g.sessions.get(key,sid)
+                try:
+                    fs=self._get(key,sid)
+                except Problem:
+                    # A missing/replaced project still needs a working picker.
+                    pass
             p=(fs.project or SPACE) if fs.computer else fs.root
             paths=self._window.create_file_dialog(webview.FileDialog.FOLDER,directory=str(p))
             if not paths: return ""
