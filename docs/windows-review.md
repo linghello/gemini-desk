@@ -1,6 +1,6 @@
 # Windows 工作台增量验收
 
-基线为本地 main 的 `1e79717`。原仓库没有 AGENTS.md；本轮保留原有未提交增量并在其上继续实现。实际启动入口是 `scripts/Setup.ps1`、`app/desk.pyw`、`app/panel.py` 和 `app/host.py` 的 `make_app`。没有修改或启动用户正在使用的生产连接，也没有推送到 GitHub。
+基线为本地 main 的 `1e79717`。原仓库没有 AGENTS.md；本轮保留原有未提交增量并在其上继续实现。实际启动入口是 `scripts/Setup.ps1`、`app/desk.pyw`、`app/panel.py` 和 `app/host.py` 的 `make_app`。没有修改或启动用户正在使用的生产连接；审计后的源码、测试和文档已提交并推送到公开仓库 main，未创建新的 GitHub Release。
 
 ## 参考代码与许可
 
@@ -71,4 +71,4 @@
 - MCP 标准没有把 Gemini 原生聊天 ID 暴露给本机，所以多会话隔离依赖模型为每个聊天调用 `session_action(open)` 并传回 `session_id`；未传时保持旧默认工作区兼容行为。
 - 本机没有真实 Godot 可执行文件；Godot 启动器、窗口输入与录屏分别在本地夹具和独立 Windows 窗口验证，不能替代真实游戏引擎项目的兼容性测试。
 - 没有独立 agy CLI/ACP 可用；Antigravity 页面明确显示后端不可用，只提供历史只读与手动移交，不冒充原生主聊天同步。
-- 没有修改用户当前正在运行的 Gemini Desk 安装、快捷方式、固定连接、OAuth 记录或 ngrok 令牌。GitHub 发布由用户后续决定。
+- 没有修改用户当前正在运行的 Gemini Desk 安装、快捷方式、固定连接、OAuth 记录或 ngrok 令牌；公开仓库只包含审计后的源码、测试和文档。
