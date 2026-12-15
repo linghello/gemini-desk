@@ -280,7 +280,7 @@ class Panel:
                 text=r.preview()
                 if r.op=="project_action" and r.status=="completed":
                     text+="\n\n"+json.dumps({k:v for k,v in r.result.items() if k not in ("data","sheet_data")},ensure_ascii=False,indent=2)
-                if r.op=="session_action" and r.status=="completed":
+                if r.op in ("session_action","disk_space") and r.status=="completed":
                     text+="\n\n"+json.dumps(r.result,ensure_ascii=False,indent=2)
                 if r.op in ("powershell","shell") and r.status=="completed":
                     text+="\n\n退出码 "+str(r.result["exit_code"])+"\n"+r.result["stdout"]+"\n"+r.result["stderr"]

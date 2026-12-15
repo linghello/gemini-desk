@@ -149,6 +149,7 @@ function help(){
  '<div class="card"><h2>常见问题</h2>'+[
  ['如何同时使用项目和其他磁盘？','在工作台切换到“此电脑”，核对盘符后点“选择项目”。此时 list_files(".")、相对文件名、搜索和命令都从项目开始，跨项目用 D:/素材 等路径逐次申请。切换项目会取消原项目的待处理请求。'],
  ['怎样减少重复确认？','低风险只读请求可在审批卡选“允许同类”，授权只属于当前连接和项目，并可在“会话项目”撤销。连接级的“默认全部运行”仍不覆盖完整 PowerShell、后台命令、删除、Git 写入和 Godot 启动；高风险操作每次都要明确确认。Google 侧确认由 Google 管理，工作台不会自动点击。'],
+ ['如何只查磁盘空间？','在“此电脑”模式对 Gemini 说“用 disk_space 查 C 盘可用空间，不要运行 PowerShell”。第一次须确认。可选“允许该组盘符”，之后也只自动查询同一连接、会话和项目中这组固定盘的容量，不会自动批准命令。'],
  ['Git、后台任务、Web 预览和窗口怎么用？','让 Gemini 使用 project_action：Git 只读为 status/diff/staged/log/branches，写入 stage/commit/switch/push；后台任务用 run 或 task_presets，持久 task_id 支持 task_control 取消、暂停/恢复、插队和补充指令；本机页面用 preview（仅 127.0.0.1，可有限点击/输入并返回截图与控制台/网络错误）；窗口用 windows 列出、window_capture 指定单窗口；Godot 输入和短录屏用 godot_input/godot_record。'],
  ['怎样制作动态特效？','先让 Gemini 用 list_files 读取 video_effects。可加行书或粗体标题、14° 斜切分屏、漫画切入、红白过渡、粒子和音乐频谱。自定义绘图只接收时间和音频数据，返回图层指令，不能调用系统命令。落在项目内的 ZIP 素材包可用 import_assets 导入，会忽略脚本和其他不支持的文件。'],
  ['怎样做视频？','先让 Gemini 用 inspect_media 查看素材，指定一个时间点可看大图。用 render_video 取片段、变速、拼接、调音量、加配乐或中文字幕。支持完整画面与裁切铺满、淡入淡出、横竖屏。每次最多 32 段、30 分钟，导出新 MP4，最高 1920×1080 或 1080×1920。成片完整解码后返回抽帧、校验值和提示。'],
@@ -369,12 +370,12 @@ async function detail(id){
  const d=await api('details',{id}),owner=S.links.find(x=>x.id===r.owner);
  const sess=(S.sessions||[]).find(s=>s.id===r.session);
  const can=r.status==='pending'&&!r.auto,canProject=can&&d.eligible&&owner&&owner.mode!=='project';
- const scope=r.computer?(d.eligible?'当前项目 · '+(owner?.project||''):'此电脑 · 仅批准本次请求'):r.base;
+ const scope=r.computer?(d.eligible?'当前项目 · '+(owner?.project||''):r.op==='disk_space'?'此电脑 · 限指定盘符':'此电脑 · 仅批准本次请求'):r.base;
  const summary='<div class="line">'+status(r)+riskBadge(d.risk||r.risk)+'<span>'+esc(r.name)+'</span><span class="grow"></span><small class="mono">'+esc(id.slice(-6))+'</small>'+(can?'<small id="ttl" data-id="'+id+'">'+r.ttl+' 秒后过期</small>':'')+'</div><div class="pathtext sub">连接：'+esc(d.ownerName||r.name)+' · 项目：'+esc(d.project||scope)+(sess?' · 会话：'+esc(sess.title):'')+'</div><div class="pathtext sub">'+esc(scope)+'</div><h3 class="pathtext">'+esc(r.path)+'</h3>';
  const result=d.media?mediaSummary(d.media)+evidencePic(d.media)+observations(d.media)+(d.media.warnings||[]).map(t=>'<p class="sub">'+esc(t)+'</p>').join('')+(d.media.audio_data?'<audio controls src="data:audio/wav;base64,'+d.media.audio_data+'"></audio>':''):'';
  const run=r.status==='running'?'<div class="notice line" id="stage" data-id="'+id+'">'+esc(d.stage||'正在处理')+'</div>':'';
  const choiceControls=d.choices?.length?d.choices.map((opt,i)=>btnp('choice-'+id+'-'+i,String.fromCharCode(65+i)+'. '+opt,'tick',i===0?'primary':'',String(i))).join(''):'';
- const controls=can?(d.choices?.length?btn('reject-'+id,'拒绝','ban','danger')+btn('revokepending-'+id,'撤销','','')+'<span class="grow"></span>'+choiceControls+btn('cancel','关闭'):btn('reject-'+id,'拒绝','ban','danger')+btn('revokepending-'+id,'撤销待审批','','')+'<span class="grow"></span>'+(d.can_similar?btn('similar-'+id,'允许同类低风险','shield',''):'')+(canProject?btn('auto-'+id,'默认全部运行','always'):'')+btn('allow-'+id,(d.risk==='high'?'确认高风险操作一次':'仅允许一次'),'tick',d.risk==='high'?'danger':'primary')):
+ const controls=can?(d.choices?.length?btn('reject-'+id,'拒绝','ban','danger')+btn('revokepending-'+id,'撤销','','')+'<span class="grow"></span>'+choiceControls+btn('cancel','关闭'):btn('reject-'+id,'拒绝','ban','danger')+btn('revokepending-'+id,'撤销待审批','','')+'<span class="grow"></span>'+(d.can_similar?btn('similar-'+id,r.op==='disk_space'?'允许该组盘符':'允许同类低风险','shield',''):'')+(canProject?btn('auto-'+id,'默认全部运行','always'):'')+btn('allow-'+id,(d.risk==='high'?'确认高风险操作一次':'仅允许一次'),'tick',d.risk==='high'?'danger':'primary')):
   (d.can_stop?btn('stopjob-'+id,'停止处理','ban','danger'):'')+(d.media?btn('review-'+id,'在文件浏览中查看','play','primary'):'')+btn('cancel','关闭');
  const warning=d.risk==='high'?'<div class="notice warn">高风险操作：请核对实际连接、项目、路径、完整命令或差异。此项不能使用“允许同类”，每次都需要本机明确确认。</div>':'';
  modal(r.action,summary+warning+run+result+'<pre>'+esc(d.text)+'</pre>'+(d.error?'<div class="err">'+esc(d.error)+'</div>':'')+(d.sha?'<small class="mono pathtext">SHA-256 '+esc(d.sha)+'</small>':''),controls,null,true);
@@ -461,7 +462,7 @@ async function action(cmd,b){
    if(cmd.startsWith('revokepending-')){await api('cancel_pending',{id:r.id});toast('已撤销待审批请求');d.close();await sync(true);return}
    const allow=cmd.startsWith('allow-')||cmd.startsWith('similar-');
    const similar=cmd.startsWith('similar-');
-   await api('decision',{key:r.owner,id:r.id,allow,allow_similar:similar});toast(similar?'已允许同项目同类低风险请求':(allow?'已批准操作':'已拒绝操作'));d.close();await sync(true);return
+   await api('decision',{key:r.owner,id:r.id,allow,allow_similar:similar});toast(similar?(r.op==='disk_space'?'已允许在本会话和项目查询该组盘符':'已允许同项目同类低风险请求'):(allow?'已批准操作':'已拒绝操作'));d.close();await sync(true);return
  }
  if(cmd==='session-required'){
    const value=!A.requireSession;

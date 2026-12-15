@@ -1,10 +1,12 @@
 """Opt-in Windows fixed volumes. No remote API may add a drive or change permissions."""
 from __future__ import annotations
 import ctypes
+import json
 import os
 import re
+from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
-from files import Workspace, Problem, parts, plain
+from files import Workspace, Problem, digest, parts, plain
 import operations
 
 LABEL = "此电脑"
@@ -39,7 +41,7 @@ SYSTEM_PATHS = tuple(Path(os.environ[k]).absolute() for k in (
 HOME = Path.home().absolute()
 HERE = Path(__file__).absolute().parent
 
-def volume_info(drive):
+def volume_info(drive, *, visible_only=False):
     """Return the Windows volume GUID and root identity, or reject the device."""
     if os.name!='nt' or not re.fullmatch('[A-Z]:',drive):
         raise Problem("只能选择 Windows 本机固定盘。")
@@ -55,6 +57,8 @@ def volume_info(drive):
     stat=plain(path)
     if not stat or not path.is_dir() or path.resolve()!=path or not stat.st_ino:
         raise Problem("固定盘已变化，请在电脑上重新选择。")
+    if visible_only and getattr(stat, "st_file_attributes", 0) & 0x2:  # FILE_ATTRIBUTE_HIDDEN
+        raise Problem("磁盘空间查询不访问隐藏盘。")
     return path,(stat.st_dev,stat.st_ino,volume.value.casefold())
 
 def fixed_volumes():
@@ -65,6 +69,69 @@ def fixed_volumes():
         except (OSError,Problem):continue
     if not found:raise Problem("没有可用的本地固定盘。")
     return dict(sorted(found.items()))
+
+_DRIVE_LETTER = re.compile(r"[A-Za-z]:(?:[/\\])?")
+_VOLUME_GUID = re.compile(r"\\\\\?\\volume\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}\\", re.I)
+
+
+@dataclass(frozen=True)
+class DiskSpaceScope:
+    volumes: tuple[tuple[str, tuple[int, int, str]], ...]
+    project_identity: tuple[int, int] | None
+
+    @property
+    def drives(self):
+        return tuple(drive for drive, _ in self.volumes)
+
+    @property
+    def grant_key(self):
+        # An exact set of approved volume identities, not just their letters.
+        # Keep the volume GUIDs and filesystem identities out of the grant UI.
+        return "disk-set:" + digest(json.dumps([self.volumes, self.project_identity]).encode("ascii"))
+
+
+def _hidden_drives_mask():
+    """Honor Explorer's hidden/blocked-letter policies without exposing registry data."""
+    if os.name != "nt":
+        raise Problem("磁盘空间查询仅支持 Windows。")
+    import winreg
+
+    mask = 0
+    path = r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
+    try:
+        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                key = winreg.OpenKey(hive, path)
+            except FileNotFoundError:
+                continue
+            with key:
+                for name in ("NoDrives", "NoViewOnDrive"):
+                    try:
+                        value, kind = winreg.QueryValueEx(key, name)
+                    except FileNotFoundError:
+                        continue
+                    if kind != winreg.REG_DWORD or not isinstance(value, int):
+                        raise Problem("无法核对 Windows 盘符可见性设置。")
+                    mask |= value
+    except OSError:
+        raise Problem("无法核对 Windows 盘符可见性设置。") from None
+    return mask
+
+
+def _volume_disk_usage(guid):
+    """Query the verified volume, never a remappable letter or a user-supplied path."""
+    if os.name != "nt" or not _VOLUME_GUID.fullmatch(guid):
+        raise Problem("不是已确认的 Windows 固定盘。")
+    read = ctypes.windll.kernel32.GetDiskFreeSpaceExW
+    ptr = ctypes.POINTER(ctypes.c_uint64)
+    read.argtypes = (ctypes.c_wchar_p, ptr, ptr, ptr)
+    read.restype = ctypes.c_int
+    total, free = ctypes.c_uint64(), ctypes.c_uint64()
+    # Keep total and free in the same (caller-visible) quota scope.
+    if not read(guid, ctypes.byref(free), ctypes.byref(total), None) or free.value > total.value:
+        raise Problem("无法读取固定盘的空间，请检查 Windows 磁盘状态。")
+    return total.value, free.value
+
 
 def protect(root,bits):
     # Check names before creating any directories or asking Windows to open the target.
@@ -185,6 +252,42 @@ class Computer:
     def verify(self):
         for v in self.mounts.values():v.verify()
         if self.project:self.in_project((self.project,))
+
+    def disk_space_scope(self, requested):
+        if (not isinstance(requested, (list, tuple)) or not 1 <= len(requested) <= 26
+                or not all(isinstance(d, str) and _DRIVE_LETTER.fullmatch(d) for d in requested)):
+            raise Problem("请明确提供要查询的盘符，如 ['C:', 'D:']。不接受整机、路径或通配符。")
+        drives = sorted({drive[:2].upper() for drive in requested})
+        if not all(drive in self.mounts for drive in drives):
+            raise Problem("只能查询此连接已确认的可见本机固定盘。")
+        if self.project:
+            self.in_project((self.project,))
+        hidden = _hidden_drives_mask()
+        volumes = []
+        for drive in drives:
+            if hidden & (1 << (ord(drive[0]) - ord("A"))):
+                raise Problem("只能查询此连接已确认的可见本机固定盘。")
+            mount = self.mounts[drive]
+            try:
+                root, identity = volume_info(drive, visible_only=True)
+            except (OSError, Problem):
+                raise Problem("指定固定盘不可用，请在电脑上核对所选磁盘。") from None
+            if (root, identity) != (mount.root, mount.volume) or not _VOLUME_GUID.fullmatch(identity[-1]):
+                raise Problem("固定盘与确认时不一致，请在电脑上重新确认。")
+            volumes.append((drive, identity))
+        return DiskSpaceScope(tuple(volumes), self.project_identity)
+
+    def disk_space(self, scope):
+        if self.disk_space_scope(scope.drives) != scope:
+            raise Problem("盘符或项目身份已变化，请重新提交并审批。")
+        rows = []
+        for drive, (_, _, guid) in scope.volumes:
+            total, free = _volume_disk_usage(guid)
+            rows.append({"drive": drive, "total_bytes": total,
+                         "used_bytes": total - free, "free_bytes": free})
+        if self.disk_space_scope(scope.drives) != scope:
+            raise Problem("查询期间盘符或项目身份已变化。未返回任何容量数据。")
+        return {"drives": rows}
 
     def resolve(self,name,directory=False,image=False,verify=True,media=False):
         drive,rel=split_path(name,directory=directory,image=image,media=media)
