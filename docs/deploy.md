@@ -3,7 +3,7 @@
 ## Windows 工作台
 
 1. 安装 Windows x64 版 Python 3.12 与 [Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
-2. 从 [v4.4.1 Release](https://github.com/linghello/gemini-desk/releases/tag/v4.4.1) 下载并解压源码 ZIP，打开该目录内的 PowerShell。
+2. 从 [v4.5.0 Release](https://github.com/linghello/gemini-desk/releases/tag/v4.5.0) 下载并解压源码 ZIP，打开该目录内的 PowerShell。
 3. 执行以下命令安装项目依赖。脚本会创建隔离的 `.venv`、写入 vendor 路径、安装依赖，然后自检 WebView2、Python 包、FFmpeg 的 libx264/AAC 编码器与 `scale reset_sar`，并把报告写到当前用户的 `GeminiDesk\Studio\install-report.json`。
 
    ```powershell

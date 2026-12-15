@@ -8,7 +8,7 @@
 
 例如，在 Gemini 里说「检查项目里的原片，剪出前 8 秒、加标题并导出，然后回看检查字幕和声音」。工作台会读取本机素材、执行获准的剪辑并回传结果。
 
-[当前公开版](https://github.com/linghello/gemini-desk/releases/tag/v4.4.1) · [Windows Agent 工作台](docs/agent-workbench.md) · [自定义域名](docs/domains.md) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
+[当前公开版 v4.5.0](https://github.com/linghello/gemini-desk/releases/tag/v4.5.0) · [Windows Agent 工作台](docs/agent-workbench.md) · [自定义域名](docs/domains.md) · [安装与部署](docs/deploy.md) · [使用教程](docs/usage.md) · [权限与隐私](docs/permissions.md) · [可选识别模型](docs-models.md)
 
 ## 固定 HTTPS 地址，一次关联后可继续使用
 
