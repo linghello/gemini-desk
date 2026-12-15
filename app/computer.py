@@ -41,7 +41,7 @@ SYSTEM_PATHS = tuple(Path(os.environ[k]).absolute() for k in (
 HOME = Path.home().absolute()
 HERE = Path(__file__).absolute().parent
 
-def volume_info(drive, *, visible_only=False):
+def volume_info(drive):
     """Return the Windows volume GUID and root identity, or reject the device."""
     if os.name!='nt' or not re.fullmatch('[A-Z]:',drive):
         raise Problem("只能选择 Windows 本机固定盘。")
@@ -57,8 +57,6 @@ def volume_info(drive, *, visible_only=False):
     stat=plain(path)
     if not stat or not path.is_dir() or path.resolve()!=path or not stat.st_ino:
         raise Problem("固定盘已变化，请在电脑上重新选择。")
-    if visible_only and getattr(stat, "st_file_attributes", 0) & 0x2:  # FILE_ATTRIBUTE_HIDDEN
-        raise Problem("磁盘空间查询不访问隐藏盘。")
     return path,(stat.st_dev,stat.st_ino,volume.value.casefold())
 
 def fixed_volumes():
@@ -269,7 +267,9 @@ class Computer:
                 raise Problem("只能查询此连接已确认的可见本机固定盘。")
             mount = self.mounts[drive]
             try:
-                root, identity = volume_info(drive, visible_only=True)
+                # Visibility belongs to the drive letter. Windows can mark
+                # the root of an ordinary Explorer-visible fixed disk Hidden.
+                root, identity = volume_info(drive)
             except (OSError, Problem):
                 raise Problem("指定固定盘不可用，请在电脑上核对所选磁盘。") from None
             if (root, identity) != (mount.root, mount.volume) or not _VOLUME_GUID.fullmatch(identity[-1]):

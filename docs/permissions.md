@@ -31,7 +31,7 @@
 
 ### 查询磁盘空间
 
-`disk_space` 仅在「此电脑」模式接受非空的明确盘符数组，例如 `["C:", "D:"]`。每个盘符必须是该连接已确认、身份未变的可见本机固定盘。不接受目录、挂载文件夹、网络盘、隐藏盘或通配符，不查找未指定的盘。回执只包含盘符、`total_bytes`、`used_bytes`、`free_bytes`。读取使用 [Windows 磁盘容量 API](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-getdiskfreespaceexw)，不运行命令。设置了磁盘配额时，总量和可用量按工作台进程对应用户的配额计算。
+`disk_space` 仅在「此电脑」模式接受非空的明确盘符数组，例如 `["C:", "D:"]`。每个盘符必须是该连接已确认、身份未变的可见本机固定盘。不接受目录、挂载文件夹、网络盘、被 Windows 策略隐藏或禁止访问的盘符、通配符，不查找未指定的盘。回执只包含盘符、`total_bytes`、`used_bytes`、`free_bytes`。读取使用 [Windows 磁盘容量 API](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-getdiskfreespaceexw)，不运行命令。设置了磁盘配额时，总量和可用量按工作台进程对应用户的配额计算。
 
 首次查询必须本机审批，不受「默认全部运行」影响。「允许该组盘符」只允许同一连接、会话、项目和完全相同的盘符组合与磁盘身份；增减盘符要重新批准。旧版无项目的「此电脑」授权只适用于该连接的无项目范围；选定或切换项目后不沿用。启用「要求会话 ID」需要先绑定项目；「逐次询问」不提供同类授权。可在「会话项目」撤销授权。
 

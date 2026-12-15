@@ -50,7 +50,7 @@ class DiskSpace(unittest.TestCase):
         self.addCleanup(mock.stop)
         return mock.start()
 
-    def get_volume(self, letter, *, visible_only=False):
+    def get_volume(self, letter):
         if letter not in self.volumes:
             raise Problem("未找到固定盘")
         return self.volumes[letter]
@@ -230,6 +230,28 @@ class DiskSpace(unittest.TestCase):
 
 
 class NativeDiskSpace(unittest.TestCase):
+    def test_root_hidden_attribute_does_not_hide_a_fixed_drive_letter(self):
+        root = Mock()
+        root.is_dir.return_value = True
+        root.resolve.return_value = root
+        kernel = Mock()
+        kernel.GetDriveTypeW.return_value = 3  # DRIVE_FIXED
+        def query_device(drive, buffer, _):
+            self.assertEqual(drive, "C:")
+            buffer.value = r"\Device\HarddiskVolume1"
+            return len(buffer.value)
+        def query_guid(path, buffer, _):
+            buffer.value = guid(1)
+            return 1
+        kernel.QueryDosDeviceW.side_effect = query_device
+        kernel.GetVolumeNameForVolumeMountPointW.side_effect = query_guid
+        metadata = SimpleNamespace(st_dev=1, st_ino=2, st_file_attributes=2)  # HIDDEN on C:\\
+        with (patch.object(computer.os, "name", "nt"),
+              patch.object(ctypes, "windll", SimpleNamespace(kernel32=kernel), create=True),
+              patch.object(computer, "Path", return_value=root),
+              patch.object(computer, "plain", return_value=metadata)):
+            self.assertEqual(computer.volume_info("C:"), (root, (1, 2, guid(1))))
+
     def test_windows_api_uses_caller_totals_and_preserves_64_bits(self):
         def fake_query(volume, free, total, unscoped_free):
             self.assertEqual(volume, guid(1))
