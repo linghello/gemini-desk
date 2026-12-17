@@ -10,7 +10,7 @@ import webbrowser
 from pathlib import Path
 from host import BASE, STATE, SPACE, CONNECT, TITLES, TTL, write_json
 from files import Workspace, Problem, digest, plain, IMAGES
-import operations, vault, subprocess,sys,media,visual,antigravity
+import operations, vault, subprocess,sys,media,visual,antigravity,mcp_clients
 from computer import Computer, fixed_volumes
 
 HERE = Path(__file__).absolute().parent
@@ -251,6 +251,18 @@ class Panel:
                 g.configure(key,fs,"ask",s.remember)
                 self._rev+=1
                 return True
+        if op=="mcp_clients":
+            # Only the embedded WebView's local bridge reaches this action.
+            path=STATE/mcp_clients.CONFIG_NAME
+            if "value" not in a:
+                return mcp_clients.read_config(path)
+            try:
+                config=mcp_clients.validate_config(a["value"])
+            except ValueError as exc:
+                raise Problem(str(exc)) from exc
+            with self._lock:
+                write_json(path,config)
+            return config
         if op=="setup":
             subprocess.Popen([str(Path(sys.executable).with_name("pythonw.exe")),"-I","-B",str(HERE/"setup.pyw")],cwd=HERE,creationflags=subprocess.CREATE_NO_WINDOW)
             return True

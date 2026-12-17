@@ -139,10 +139,21 @@ function diagnosticCard(){
  else if(d.ngrok)detail='<p class="sub">ngrok 令牌：'+(d.ngrok.token_saved?'已加密保存':'未设置')+' · 客户端文件：'+(d.ngrok.binary?'已就绪':'缺失')+'</p>';
  return '<div class="card"><div class="line"><h2 class="grow">连接诊断</h2><span class="badge '+(d.ready?'green':'amber')+'">'+esc(d.ready?'在线':(d.error?'异常':'连接中'))+'</span></div><p class="sub">方式：'+esc(label)+' · 已授权连接 '+(d.connections||0)+' 个</p><div class="code pathtext">'+esc(d.origin||S.origin||'尚未获得公开 HTTPS 地址')+'</div>'+detail+(d.error?'<div class="err">'+esc(d.error)+'</div>':'')+'<p class="sub">'+esc(d.reconnect||'')+'</p><p class="sub">公开分享链接不包含认证令牌；撤销连接会同时删除本机授权和该连接的任务。</p></div>';
 }
+async function editMcpClients(){
+ const cfg=await api('mcp_clients');
+ const body='<p class="sub">只填写客户端提供的授权回调地址。这里不是填写 Gemini Desk 的 MCP 地址，也不要填密钥或配对码。</p>'
+   +'<p><label><input id="mcpClaude" type="checkbox" '+(cfg.claude?'checked':'')+'> 启用 Claude 的官方授权回调</label></p>'
+   +'<p><label for="mcpChatGPT">ChatGPT 的完整生产回调地址</label></p><div class="pairbox"><input id="mcpChatGPT" type="url" maxlength="500" autocomplete="off" value="'+esc(cfg.chatgpt)+'" placeholder="在 ChatGPT 高级 OAuth 设置中查看"></div>'
+   +'<p><label for="mcpCustom">其他 OAuth MCP 客户端（每行一个精确 HTTPS 回调）</label></p><textarea id="mcpCustom" rows="4" maxlength="4096" spellcheck="false" style="width:100%;box-sizing:border-box">'+esc(cfg.custom.join('\n'))+'</textarea>'
+   +'<p class="sub">保存后正常退出并重新打开 Gemini Desk。原有 Gemini 连接和审批不变。关闭某个回调只阻止新授权；要撤销已关联的连接，请在连接列表点“断开连接”。</p>';
+ modal('其他 MCP 客户端',body,cancel()+btn('saveMcpClients','保存设置','','primary'),null,true);
+}
 function connections(){
  return '<div class="card"><div class="line"><h2 class="grow">已关联的账号</h2><span class="badge green">'+S.links.length+' 个连接</span></div><p class="sub">关联后可给账号添加备注名。每个连接独立保存工作区和文件审批方式。</p><div class="list">'+(S.links.map(x=>accountRow(x)).join('')||empty('users','还没有连接','按下方步骤关联一个账号。'))+'</div></div>'+
  '<div class="card"><div class="line"><h2 class="grow">固定地址 · 添加 Google 账号</h2>'+link('setup','连接设置')+'</div><p class="sub">1　复制下方地址，在浏览器切换到需要关联的 Google 账号。进入“关联的应用”，点击“自定义”。</p><div class="pairbox"><input readonly aria-label="MCP 地址" value="'+esc(S.origin)+'" placeholder="等待 HTTPS 隧道…">'+btn('copy','复制地址','copy')+btn('connect','关联应用','arrow','primary')+'</div>'+
- '<p class="sub">2　粘贴地址并完成 Google 授权。将授权网页的 One-time request code 填在这里。</p><div class="pairbox"><input type="password" id="token" autocomplete="off" placeholder="一次性配对码" maxlength="100">'+btn('pair','确认配对','tick','primary')+'</div><div id="pairInfo"></div><p class="sub">3　返回原授权页，点击 Continue to application，再保存 Gemini Desk。请勿把配对码发送到聊天中。</p></div>'+diagnosticCard()+'<div class="notice">固定地址支持 ngrok、Tailscale Funnel、Cloudflare Tunnel 或自有反代。关闭窗口会收起到托盘；重新启动时保留原地址、有效授权和项目配置。</div>';
+ '<p class="sub">2　粘贴地址并完成 Google 授权。将授权网页的 One-time request code 填在这里。</p><div class="pairbox"><input type="password" id="token" autocomplete="off" placeholder="一次性配对码" maxlength="100">'+btn('pair','确认配对','tick','primary')+'</div><div id="pairInfo"></div><p class="sub">3　返回原授权页，点击 Continue to application，再保存 Gemini Desk。请勿把配对码发送到聊天中。</p></div>'
+ +'<div class="card"><div class="line"><h2 class="grow">ChatGPT、Claude 与其他 MCP 客户端</h2>'+link('mcpClients','回调设置')+'</div><p class="sub">使用同一个 HTTPS MCP 地址；选择 OAuth 与自动客户端注册（DCR）。每个新连接仍需要本机配对。</p></div>'
+ +diagnosticCard()+'<div class="notice">固定地址支持 ngrok、Tailscale Funnel、Cloudflare Tunnel 或自有反代。关闭窗口会收起到托盘；重新启动时保留原地址、有效授权和项目配置。</div>';
 }
 function help(){
  return '<div class="card"><h2>Gemini Desk · Windows Agent 工作台</h2><ol><li>在连接管理里添加账号。关联成功后，在左下角选择对应连接。</li><li>进入“会话项目”，新建会话并绑定独立项目；或让 Gemini 先用 <b>session_action(open)</b> 取得 session_id。</li><li>在任务队列查看后台任务，在待审批核对连接、项目、差异与命令；低风险只读可选“允许同类”。</li><li>在 Gemini 输入 <b>@Gemini Desk</b> 并选中应用，再让 Gemini 传入同一个 session_id 推进任务。</li></ol><div class="code">请先 open 一个会话，读取项目 Git 状态和文件，提出计划；经我批准后修改指定文件、运行测试，并用本机预览截图和日志回执验收。</div><div class="flex">'+btn('gemini','打开 Gemini','arrow','primary')+btn('go-sessions','会话项目','sessions')+btn('go-tasks','任务队列','tasks')+'</div></div>'+
@@ -388,6 +399,11 @@ async function action(cmd,b){
  const d=$('modal'),val=b.dataset.p||'';
  const suffix=cmd.slice(cmd.indexOf('-')+1);
  if(cmd==='power'){window.confirmQuit();return}
+ if(cmd==='mcpClients'){await editMcpClients();return}
+ if(cmd==='saveMcpClients'){
+  const value={claude:$('mcpClaude').checked,chatgpt:$('mcpChatGPT').value.trim(),custom:$('mcpCustom').value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)};
+  await api('mcp_clients',{value});d.close();toast('已保存。重新打开 Gemini Desk 后生效。');return
+ }
  if(cmd==='setup'||cmd==='retry'){await api(cmd);toast(cmd==='setup'?'已打开连接设置':'正在重试');return}
  if(cmd==='cancel'){d.close();return}
  if(cmd==='yes'){
@@ -407,7 +423,7 @@ async function action(cmd,b){
  if(cmd==='copy'){await api('copy');toast('MCP 地址已复制');return}
  if(cmd==='pair'){
    const code=$('token').value.trim();if(!code)throw Error('请输入一次性配对码。');
-   confirmBox('确认由你发起？','<p class="sub">只有在刚刚从自己的 Google 账号发起关联时才应确认。新连接默认手动批准。</p>','确认配对',async()=>{await api('pair',{code});if($('token'))$('token').value='';toast('已配对，请返回授权页点击 Continue to application')});return
+   confirmBox('确认由你发起？','<p class="sub">只有在你刚刚从自己的 Gemini、ChatGPT、Claude 或已信任的 MCP 客户端发起关联时才应确认。新连接默认手动批准。</p>','确认配对',async()=>{await api('pair',{code});if($('token'))$('token').value='';toast('已配对，请返回授权页点击 Continue to application')});return
  }
  if(cmd==='select'){
    if(!picked){go('users');return}
@@ -418,7 +434,7 @@ async function action(cmd,b){
  if(cmd.startsWith('rename-')){await api('rename',{key:suffix,name:$('nickname').value});d.close();await sync(true);toast('备注已保存');return}
  if(cmd.startsWith('remove-')){
   const x=S.links.find(z=>z.id===suffix);
-  confirmBox('断开 '+x.name+'？','<p class="sub">只撤销这个连接的本机授权。其他连接和磁盘上的文件保持不变。之后可从 Google 关联应用列表中移除它。</p>','断开连接',()=>api('revoke',{key:x.id}),true);return
+  confirmBox('断开 '+x.name+'？','<p class="sub">只撤销这个连接的本机授权。其他连接和磁盘上的文件保持不变。之后可从对应客户端的连接列表中移除它。</p>','断开连接',()=>api('revoke',{key:x.id}),true);return
  }
  if(cmd.startsWith('use-')){
    selectedSession='';agStatus=null;agHistory=null;agLoaded=null;picked=suffix;folder=S.links.find(x=>x.id===suffix)?.project||'.';chosen='';page='home';d.close();await sync(true);return

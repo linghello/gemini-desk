@@ -20,7 +20,7 @@ import review_jobs
 import session_store
 import task_runtime
 from gemini_bridge.cli import stop_tunnel_process
-import endpoint, tunnel, tailscale, operations, media, visual, assets
+import endpoint, tunnel, tailscale, operations, media, visual, assets, mcp_clients
 from mcp.types import CallToolResult, TextContent, ImageContent, AudioContent
 from gemini_bridge.owner_auth import OwnerAuth, SCOPE
 from gemini_bridge.settings import state_lock, write_json
@@ -1065,7 +1065,8 @@ def make_app(origin, port, auth, gate):
                 default_scopes=[SCOPE],client_secret_expiry_seconds=365*86400),
             revocation_options=RevocationOptions(enabled=True), required_scopes=[SCOPE], validate_token_resource=True),
         transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(origin).netloc, f"127.0.0.1:{port}"],
-            allowed_origins=[origin,"https://gemini.google.com"]))
+            allowed_origins=list(dict.fromkeys([origin,"https://gemini.google.com",
+                *getattr(auth,"client_origins",[])]))))
     read = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
     write = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
     def who():
@@ -1231,6 +1232,15 @@ def make_app(origin, port, auth, gate):
     return bounded_requests(mcp.streamable_http_app())
 
 class DeskAuth(OwnerAuth):
+    def __init__(self, database, issuer, scope_hint):
+        super().__init__(database, issuer, scope_hint)
+        config = mcp_clients.read_config(Path(database).parent / mcp_clients.CONFIG_NAME)
+        self.client_callbacks = mcp_clients.callbacks(config)
+        self.client_origins = mcp_clients.origins(self.client_callbacks)
+
+    def is_allowed_callback(self, uri):
+        return super().is_allowed_callback(uri) or str(uri) in self.client_callbacks
+
     def remove_link(self, owner):
         with self.tx() as db:
             db.execute("BEGIN IMMEDIATE")
